@@ -1,3 +1,4 @@
+
 package com.loja.ui;
 
 import com.loja.business.CategoriaBusiness;
@@ -18,7 +19,7 @@ import com.loja.repositories.CategoriaPersistenciaJPA;
 import com.loja.repositories.ContratoPersistenciaJPA;
 import com.loja.repositories.FornecedorPersistenciaCSV;
 import com.loja.repositories.ItemPersistenciaCSV;
-import com.loja.repositories.MultaPersistenciaCSV;
+import com.loja.repositories.MultaPersistenciaJPA;
 import com.loja.repositories.UsuarioPersistenciaCSV;
 import com.loja.repositories.UsuarioPersistenciaJPA;
 import com.loja.repositories.interfaces.ICategoriaRepository;
@@ -43,7 +44,7 @@ public class LojaApp extends Application {
         ICategoriaRepository categoriaRepo = new CategoriaPersistenciaJPA();
         IFornecedorRepository fornecedorRepo = new FornecedorPersistenciaCSV("dados/fornecedores.csv");
         IContratoRepository contratoRepo = new ContratoPersistenciaJPA();
-        IMultaRepository multaRepo = new MultaPersistenciaCSV("dados/multas.csv");
+        IMultaRepository multaRepo = new MultaPersistenciaJPA();
 
         IUsuarioBusiness usuarioBusiness = new UsuarioBusiness(usuarioRepo);
         ICategoriaBusiness categoriaBusiness = new CategoriaBusiness(categoriaRepo);

@@ -18,6 +18,7 @@
         <class>com.loja.model.Administrador</class>
         <class>com.loja.model.Item</class>
         <class>com.loja.model.ContratoAluguel</class>
+        <class>com.loja.model.Multa</class>
 
         <!-- Só utiliza as classes listadas acima -->
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
