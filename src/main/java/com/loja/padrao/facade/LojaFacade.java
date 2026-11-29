@@ -1,3 +1,4 @@
+
 package com.loja.padrao.facade;
 
 import java.io.IOException;
@@ -92,8 +93,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-- 1. RELATÓRIOS
-- ========================================================================= */
+    - 1. RELATÓRIOS
+    - ========================================================================= */
 
     @Override
     public String gerarRelatorioItensAlugados() {
@@ -191,8 +192,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-- 2. USUÁRIO (CLIENTE / FUNCIONÁRIO / ADM)
-- ========================================================================= */
+    - 2. USUÁRIO (CLIENTE / FUNCIONÁRIO / ADM)
+    - ========================================================================= */
 
     @Override
     public void cadastrarCliente(Cliente cliente) {
@@ -306,8 +307,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-- 3. CONTRATO (ALUGUEL / DEVOLUÇÃO)
-- ========================================================================= */
+    - 3. CONTRATO (ALUGUEL / DEVOLUÇÃO)
+    - ========================================================================= */
 
     @Override
     public ContratoAluguel registrarAluguel(
@@ -374,8 +375,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-- 4. ITEM
-- ========================================================================= */
+    - 4. ITEM
+    - ========================================================================= */
 
     @Override
     public void cadastrarItem(Item i) {
@@ -432,8 +433,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-- 5. CATEGORIA
-- ========================================================================= */
+    - 5. CATEGORIA
+    - ========================================================================= */
 
     @Override
     public void cadastrarCategoria(Categoria c) {
@@ -461,8 +462,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-- 6. FORNECEDOR
-- ========================================================================= */
+    - 6. FORNECEDOR
+    - ========================================================================= */
 
     @Override
     public void cadastrarFornecedor(Fornecedor f) {
@@ -490,8 +491,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-- 7. MULTA
-- ========================================================================= */
+    - 7. MULTA
+    - ========================================================================= */
 
     @Override
     public void aplicarMulta(ContratoAluguel contrato) {
@@ -557,8 +558,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-- 8. GERAIS
-- ========================================================================= */
+    - 8. GERAIS
+    - ========================================================================= */
 
     public void resolverDependencias() {
 
@@ -625,29 +626,12 @@ public class LojaFacade implements ILojaFacade {
 
             contratoBusiness.atualizar(contrato);
         }
-
-
-        // =====================================================
-        // 4. RESOLVER DEPENDÊNCIAS DAS MULTAS
-        // =====================================================
-
-        for (Multa multa : multaBusiness.listar().values()) {
-
-            ContratoAluguel contrato = contratoBusiness.buscar(
-                    multa.getContrato().getId()
-            );
-
-            multa.setContrato(contrato);
-
-            multaBusiness.atualizar(multa);
-        }
     }
 
     public void salvarTudo() {
 
         salvarComTratamento("itens", itemBusiness::salvarDados);
         salvarComTratamento("fornecedores", fornecedorBusiness::salvarDados);
-        salvarComTratamento("multas", multaBusiness::salvarDados);
     }
 
     private void salvarComTratamento(String nomeEntidade, Runnable acaoDeSalvar) {

@@ -63,11 +63,6 @@ class LojaFacadeTest {
         facade = new LojaFacade(usuarioBusiness, itemBusiness, categoriaBusiness,
                 fornecedorBusiness, contratoBusiness, multaBusiness);
 
-        // O construtor de LojaFacade chama resolverDependencias(), que já interage
-        // com esses mocks (ex.: contratoBusiness.listar(), multaBusiness.listar()).
-        // Limpamos o histórico de invocações (sem remover os stubs feitos acima)
-        // para que os testes de verifyNoInteractions considerem apenas as
-        // interações geradas pelo próprio corpo do teste.
         clearInvocations(usuarioBusiness, itemBusiness, categoriaBusiness,
                 fornecedorBusiness, contratoBusiness, multaBusiness);
     }
@@ -361,26 +356,28 @@ class LojaFacadeTest {
     }
 
     @Test
-    @DisplayName("salvarTudo: deve chamar salvarDados das camadas que utilizam CSV")
+    @DisplayName("salvarTudo: deve salvar somente as camadas que ainda utilizam CSV")
     void salvarTudo_deveChamarSalvarDadosDasCamadasCSV() {
         facade.salvarTudo();
 
         verify(itemBusiness).salvarDados();
         verify(fornecedorBusiness).salvarDados();
-        verify(multaBusiness).salvarDados();
+
+        // Multa utiliza JPA e não precisa de salvamento manual.
+        verifyNoInteractions(multaBusiness);
     }
 
     @Test
-    @DisplayName("salvarTudo: não deve propagar exceção quando uma camada falha ao salvar")
+    @DisplayName("salvarTudo: não deve propagar exceção quando uma camada CSV falha")
     void salvarTudo_naoDevePropagarExcecao_quandoUmaCamadaFalha() {
-        // salvarComTratamento só captura PersistenciaException (ver LojaFacade),
-        // então o teste precisa lançar esse tipo específico de exceção.
-        doThrow(new PersistenciaException("Falha ao salvar")).when(itemBusiness).salvarDados();
+        doThrow(new PersistenciaException("Falha ao salvar"))
+                .when(itemBusiness).salvarDados();
 
         assertDoesNotThrow(() -> facade.salvarTudo());
 
         verify(fornecedorBusiness).salvarDados();
-        verify(multaBusiness).salvarDados();
+
+        verifyNoInteractions(multaBusiness);
     }
 
     @Test
