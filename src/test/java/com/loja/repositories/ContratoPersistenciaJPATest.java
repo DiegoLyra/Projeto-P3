@@ -49,6 +49,8 @@ class ContratoPersistenciaJPATest {
                 "456"
         );
 
+        // descomentar aqui quando itens estiver pronto
+        // "I1" + identificador,
         item = new Item(
                 "I1",
                 "Furadeira",
@@ -62,10 +64,11 @@ class ContratoPersistenciaJPATest {
         dataRetirada = LocalDate.of(2025, 1, 10);
         dataPrevDevolucao = LocalDate.of(2025, 1, 15);
 
-        // Os clientes são entidades JPA e precisam existir no banco.
         JPAUtil.write(em -> {
             em.persist(cliente);
             em.persist(outroCliente);
+            // descomentar aqui quando itens estiver pronto
+            // em.persist(item);
             return null;
         });
     }
@@ -73,7 +76,6 @@ class ContratoPersistenciaJPATest {
     @AfterEach
     void tearDown() {
         JPAUtil.write(em -> {
-            // Remove os contratos criados para os clientes deste teste.
             em.createQuery(
                     "DELETE FROM ContratoAluguel c " +
                     "WHERE c.cliente.id IN (:id1, :id2)"
@@ -95,6 +97,12 @@ class ContratoPersistenciaJPATest {
             if (outroClienteBanco != null) {
                 em.remove(outroClienteBanco);
             }
+
+            // descomentar aqui quando itens estiver pronto
+            // Item itemBanco = em.find(Item.class, item.getId());
+            // if (itemBanco != null) {
+            //     em.remove(itemBanco);
+            // }
 
             return null;
         });
@@ -122,7 +130,7 @@ class ContratoPersistenciaJPATest {
                         .status(status)
                         .build();
 
-    
+        // remover aqui quando itens estiver pronto
         contrato.setItemId(item.getId());
 
         return contrato;
@@ -151,6 +159,8 @@ class ContratoPersistenciaJPATest {
         assertNotNull(resultado);
         assertEquals(idContrato("01"), resultado.getId());
         assertEquals("ATIVO", resultado.getStatus());
+        // descomentar aqui quando itens estiver pronto
+        // assertEquals(item.getId(), resultado.getItem().getId());
         assertEquals("I1", resultado.getItemId());
         assertEquals(cliente.getId(), resultado.getCliente().getId());
     }
