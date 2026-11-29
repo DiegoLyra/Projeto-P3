@@ -153,7 +153,5 @@ public class MultaBusiness implements IMultaBusiness{
         }
     }
 
-    public void salvarDados(){
-        this.multaRepository.salvarDados();
-    }
+    
 }
