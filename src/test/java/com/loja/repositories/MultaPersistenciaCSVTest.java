@@ -1,100 +1,335 @@
+
 package com.loja.repositories;
-
-import java.io.IOException;
-import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import com.loja.model.Cliente;
 import com.loja.model.ContratoAluguel;
+import com.loja.model.Item;
 import com.loja.model.Multa;
+import com.loja.repositories.jpa.JPAUtil;
+import org.junit.jupiter.api.*;
 
-class MultaPersistenciaCSVTest {
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.UUID;
 
-    private MultaPersistenciaCSV persistencia;
-    private Path arquivoTemp;
-    private ContratoAluguel contratoMock;
+import static org.junit.jupiter.api.Assertions.*;
+
+class MultaPersistenciaJPATest {
+
+    private MultaPersistenciaJPA repositorio;
+    private ContratoPersistenciaJPA contratoRepositorio;
+
+    private Cliente cliente;
+    private ContratoAluguel contrato;
+    private Item item;
+
+    private String prefixoMulta;
+    private String idContrato;
 
     @BeforeEach
-    void setUp(@TempDir Path tempDir){
-        arquivoTemp = tempDir.resolve("multas_teste.csv");
-        persistencia = new MultaPersistenciaCSV(arquivoTemp.toString());
+    void setUp() {
+        repositorio = new MultaPersistenciaJPA();
+        contratoRepositorio = new ContratoPersistenciaJPA();
 
-        Cliente cliente = new Cliente("c1", "Diego Lyra", "diego@email.com", "123");
-        contratoMock = new ContratoAluguel();
-        contratoMock.setId("ct1");
-        contratoMock.setCliente(cliente);
+        String identificador = UUID.randomUUID().toString()
+                .replace("-", "").toUpperCase();
+
+        prefixoMulta = "MT" + identificador;
+        idContrato = "CT" + identificador;
+
+        cliente = new Cliente(
+                "C" + identificador,
+                "João",
+                "joao@email.com",
+                "123"
+        );
+
+        item = new Item(
+                "I1",
+                "Furadeira",
+                new BigDecimal("50.00"),
+                new BigDecimal("500.00"),
+                "DISPONIVEL",
+                null,
+                null
+        );
+
+        JPAUtil.write(em -> {
+            em.persist(cliente);
+            return null;
+        });
+
+        contrato = new ContratoAluguel.Builder()
+                .id(idContrato)
+                .cliente(cliente)
+                .item(item)
+                .dataRetirada(LocalDate.of(2025, 1, 10))
+                .dataPrevDevolucao(LocalDate.of(2025, 1, 15))
+                .valorTotal(new BigDecimal("250.00"))
+                .status("ATIVO")
+                .build();
+
+        contrato.setItemId(item.getId());
+
+        contratoRepositorio.salvar(contrato);
+    }
+
+    @AfterEach
+    void tearDown() {
+        JPAUtil.write(em -> {
+
+            // Remove as multas criadas para o contrato deste teste.
+            em.createQuery(
+                    "DELETE FROM Multa m " +
+                    "WHERE m.contrato.id = :contratoId"
+            )
+            .setParameter("contratoId", idContrato)
+            .executeUpdate();
+
+            ContratoAluguel contratoBanco =
+                    em.find(ContratoAluguel.class, idContrato);
+
+            if (contratoBanco != null) {
+                em.remove(contratoBanco);
+            }
+
+            Cliente clienteBanco =
+                    em.find(Cliente.class, cliente.getId());
+
+            if (clienteBanco != null) {
+                em.remove(clienteBanco);
+            }
+
+            return null;
+        });
+    }
+
+    private String idMulta(String sufixo) {
+        return prefixoMulta + sufixo;
+    }
+
+    private Multa criarMulta(
+            String id,
+            String motivo,
+            BigDecimal valorFixo,
+            BigDecimal valorDiario,
+            int diasAtraso,
+            String status) {
+
+        return new Multa(
+                id,
+                contrato,
+                motivo,
+                valorFixo,
+                valorDiario,
+                diasAtraso,
+                status
+        );
+    }
+
+    // Salvar e buscar
+
+    @Test
+    @DisplayName("salvar e buscar: deve recuperar multa salva pelo id")
+    void salvar_devePersistir_e_buscarDeveRecuperar() {
+
+        Multa multa = criarMulta(
+                idMulta("01"),
+                "Atraso na devolução",
+                new BigDecimal("15.00"),
+                new BigDecimal("5.00"),
+                3,
+                "PENDENTE"
+        );
+
+        repositorio.salvar(multa);
+
+        Multa resultado = repositorio.buscar(idMulta("01"));
+
+        assertNotNull(resultado);
+        assertEquals(idMulta("01"), resultado.getId());
+        assertEquals("PENDENTE", resultado.getStatus());
+        assertEquals("Atraso na devolução", resultado.getMotivo());
+        assertEquals(
+                0,
+                new BigDecimal("30.00").compareTo(resultado.getValorTotal())
+        );
+        assertEquals(
+                cliente.getId(),
+                resultado.getContrato().getCliente().getId()
+        );
     }
 
     @Test
-    @DisplayName("Salvar: Deve gravar o registro fisicamente no arquivo CSV")
-    void salvar_DeveGravarNoArquivoComSucesso() throws IOException {
-        Multa multa = new Multa("1", contratoMock, "Atraso na devolução", new BigDecimal("15.00"), new BigDecimal("0.00"), 3, "PENDENTE");
-        
-        persistencia.salvar(multa);
-
-        assertNotNull(persistencia.buscar("1"));
-
-        var linhas = Files.readAllLines(arquivoTemp);
-        assertTrue(linhas.size() > 0, "O arquivo não deveria estar vazio...");
+    @DisplayName("buscar: deve retornar null quando id não existe")
+    void buscar_deveRetornarNull_quandoIdNaoExiste() {
+        assertNull(repositorio.buscar(idMulta("INEXISTENTE")));
     }
 
     @Test
-    @DisplayName("Buscar: Deve retornar null se o ID não existir")
-    void buscar_DeveRetornarNullSeIdInexistente() {
-        Multa multa = persistencia.buscar("9999");
-        assertNull(multa, "Deveria retornar null para um ID inexistente.");
+    @DisplayName("salvar: deve normalizar id para maiúsculo")
+    void salvar_deveNormalizarId_paraMaiusculo() {
+
+        Multa multa = criarMulta(
+                idMulta("01").toLowerCase(),
+                "Atraso",
+                new BigDecimal("10.00"),
+                new BigDecimal("0.00"),
+                0,
+                "PENDENTE"
+        );
+
+        repositorio.salvar(multa);
+
+        assertNotNull(repositorio.buscar(idMulta("01")));
+    }
+
+    // Listar
+
+    @Test
+    @DisplayName("listar: deve retornar as multas salvas")
+    void listar_deveRetornarMultasSalvas() {
+
+        repositorio.salvar(criarMulta(
+                idMulta("01"),
+                "Atraso",
+                new BigDecimal("10.00"),
+                new BigDecimal("0.00"),
+                0,
+                "PENDENTE"
+        ));
+
+        repositorio.salvar(criarMulta(
+                idMulta("02"),
+                "Dano ao item",
+                new BigDecimal("50.00"),
+                new BigDecimal("0.00"),
+                0,
+                "QUITADA"
+        ));
+
+        Map<String, Multa> resultado = repositorio.listar();
+
+        assertTrue(resultado.containsKey(idMulta("01")));
+        assertTrue(resultado.containsKey(idMulta("02")));
     }
 
     @Test
-    @DisplayName("Listar por Status: Deve filtrar ignorando maiúsculas/minúsculas")
-    void listar_DeveFiltrarPorStatusIgnoreCase() {
-        Multa m1 = new Multa("10", contratoMock, "Atraso", new BigDecimal("10.00"), new BigDecimal("0.00"), 2, "PENDENTE");
-        Multa m2 = new Multa("11", contratoMock, "Dano ao item", new BigDecimal("50.00"), new BigDecimal("0.00"), 0, "QUITADA");
-        
-        persistencia.salvar(m1);
-        persistencia.salvar(m2);
+    @DisplayName("listar por status: deve retornar apenas multas do status informado")
+    void listarPorStatus_deveFiltrarMultasCorretamente() {
 
-        Map<String, Multa> resultado = persistencia.listar("peNdEnTe");
-        
-        assertEquals(1, resultado.size());
-        assertTrue(resultado.containsKey("10"));
-        assertFalse(resultado.containsKey("11"));
+        repositorio.salvar(criarMulta(
+                idMulta("01"),
+                "Atraso",
+                new BigDecimal("10.00"),
+                new BigDecimal("0.00"),
+                0,
+                "PENDENTE"
+        ));
+
+        repositorio.salvar(criarMulta(
+                idMulta("02"),
+                "Dano ao item",
+                new BigDecimal("50.00"),
+                new BigDecimal("0.00"),
+                0,
+                "QUITADA"
+        ));
+
+        Map<String, Multa> resultado =
+                repositorio.listar("peNdEnTe");
+
+        assertTrue(resultado.containsKey(idMulta("01")));
+        assertFalse(resultado.containsKey(idMulta("02")));
     }
 
     @Test
-    @DisplayName("Atualizar: Deve alterar o status de um registro existente")
-    void atualizar_DeveModificarRegistroComSucesso() {
-        Multa multa = new Multa("20", contratoMock, "Atraso", new BigDecimal("20.00"), new BigDecimal("0.00"), 4, "PENDENTE");
-        persistencia.salvar(multa);
+    @DisplayName("listar por cliente: deve retornar multas do cliente informado")
+    void listarPorCliente_deveRetornarMultasDoClienteCorreto() {
+
+        repositorio.salvar(criarMulta(
+                idMulta("01"),
+                "Atraso",
+                new BigDecimal("10.00"),
+                new BigDecimal("0.00"),
+                0,
+                "PENDENTE"
+        ));
+
+        Map<String, Multa> resultado = repositorio.listar(cliente);
+
+        assertTrue(resultado.containsKey(idMulta("01")));
+    }
+
+    // Atualizar
+
+    @Test
+    @DisplayName("atualizar: deve atualizar multa existente")
+    void atualizar_deveRetornarTrue_quandoMultaExiste() {
+
+        Multa multa = criarMulta(
+                idMulta("01"),
+                "Atraso",
+                new BigDecimal("20.00"),
+                new BigDecimal("0.00"),
+                0,
+                "PENDENTE"
+        );
+
+        repositorio.salvar(multa);
 
         multa.setStatus("QUITADA");
-        boolean atualizou = persistencia.atualizar(multa);
 
-        assertTrue(atualizou);
-        assertEquals("QUITADA", persistencia.buscar("20").getStatus());
+        boolean resultado = repositorio.atualizar(multa);
+
+        assertTrue(resultado);
+        assertEquals(
+                "QUITADA",
+                repositorio.buscar(idMulta("01")).getStatus()
+        );
     }
 
     @Test
-    @DisplayName("Deletar: Deve remover a multa da memória e do arquivo")
-    void deletar_DeveRemoverRegistroComSucesso() {
-        Multa multa = new Multa("30", contratoMock, "Item Danificado", new BigDecimal("100.00"), new BigDecimal("0.00"), 0, "PENDENTE");
-        persistencia.salvar(multa);
+    @DisplayName("atualizar: deve retornar false quando multa não existe")
+    void atualizar_deveRetornarFalse_quandoMultaNaoExiste() {
 
-        boolean deletou = persistencia.deletar("30");
+        Multa multa = criarMulta(
+                idMulta("INEXISTENTE"),
+                "Atraso",
+                new BigDecimal("20.00"),
+                new BigDecimal("0.00"),
+                0,
+                "PENDENTE"
+        );
 
-        assertTrue(deletou);
-        assertNull(persistencia.buscar("30"), "A multa deveria ter sido removida.");
+        assertFalse(repositorio.atualizar(multa));
+    }
+
+    // Deletar
+
+    @Test
+    @DisplayName("deletar: deve remover multa existente")
+    void deletar_deveRetornarTrue_e_removerMulta() {
+
+        repositorio.salvar(criarMulta(
+                idMulta("01"),
+                "Atraso",
+                new BigDecimal("20.00"),
+                new BigDecimal("0.00"),
+                0,
+                "PENDENTE"
+        ));
+
+        boolean resultado = repositorio.deletar(idMulta("01"));
+
+        assertTrue(resultado);
+        assertNull(repositorio.buscar(idMulta("01")));
+    }
+
+    @Test
+    @DisplayName("deletar: deve retornar false quando multa não existe")
+    void deletar_deveRetornarFalse_quandoMultaNaoExiste() {
+        assertFalse(repositorio.deletar(idMulta("INEXISTENTE")));
     }
 }
