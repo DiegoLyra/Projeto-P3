@@ -25,7 +25,7 @@ public class FornecedorBusiness implements IFornecedorBusiness {
     public void cadastrar(Fornecedor fornecedor) {
         if (fornecedor == null) {
             throw new FornecedorException(
-                    "Não foi possível cadastrar o objeto fornecedor!"
+                    "Não foi possivel cadastrar o objeto fornecedor!"
             );
         }
 
@@ -41,10 +41,12 @@ public class FornecedorBusiness implements IFornecedorBusiness {
             );
         }
 
-        if (repo.buscar(fornecedor.getId()) != null) {
+        Fornecedor fornecedorExistente = repo.buscar(fornecedor.getId());
+
+        if (fornecedorExistente != null) {
             throw new FornecedorException(
                     "Já existe outro fornecedor com esse ID: "
-                    + repo.buscar(fornecedor.getId()).getNome()
+                    + fornecedorExistente.getNome()
             );
         }
 

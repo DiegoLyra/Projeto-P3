@@ -23,7 +23,6 @@ import com.loja.business.interfaces.IItemBusiness;
 import com.loja.business.interfaces.IMultaBusiness;
 import com.loja.business.interfaces.IUsuarioBusiness;
 import com.loja.exceptions.ItemException;
-import com.loja.exceptions.PersistenciaException;
 import com.loja.model.Administrador;
 import com.loja.model.Categoria;
 import com.loja.model.Cliente;
@@ -609,29 +608,8 @@ public class LojaFacade implements ILojaFacade {
        8. GERAIS
        ========================================================================= */
 
+
     public void salvarTudo() {
-
-        salvarComTratamento(
-                "fornecedores",
-                fornecedorBusiness::salvarDados
-        );
-    }
-
-    private void salvarComTratamento(
-            String nomeEntidade,
-            Runnable acaoDeSalvar) {
-
-        try {
-            acaoDeSalvar.run();
-
-        } catch (PersistenciaException e) {
-
-            logger.error(
-                    "Erro ao salvar {}: {}",
-                    nomeEntidade,
-                    e.getMessage(),
-                    e
-            );
-        }
+   
     }
 }
