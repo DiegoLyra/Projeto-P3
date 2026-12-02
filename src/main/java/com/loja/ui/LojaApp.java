@@ -17,10 +17,9 @@ import com.loja.padrao.facade.LojaFacade;
 import com.loja.padrao.facade.interfaces.ILojaFacade;
 import com.loja.repositories.CategoriaPersistenciaJPA;
 import com.loja.repositories.ContratoPersistenciaJPA;
-import com.loja.repositories.FornecedorPersistenciaCSV;
+import com.loja.repositories.FornecedorPersistenciaJPA;
 import com.loja.repositories.ItemPersistenciaJPA;
 import com.loja.repositories.MultaPersistenciaJPA;
-import com.loja.repositories.UsuarioPersistenciaCSV;
 import com.loja.repositories.UsuarioPersistenciaJPA;
 import com.loja.repositories.interfaces.ICategoriaRepository;
 import com.loja.repositories.interfaces.IContratoRepository;
@@ -30,7 +29,6 @@ import com.loja.repositories.interfaces.IMultaRepository;
 import com.loja.repositories.interfaces.IUsuarioRepository;
 import com.loja.repositories.jpa.JPAUtil;
 import com.loja.ui.navigation.Navigator;
-
 
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -43,7 +41,7 @@ public class LojaApp extends Application {
         IUsuarioRepository usuarioRepo = new UsuarioPersistenciaJPA();
         IItemRepository itemRepo = new ItemPersistenciaJPA();
         ICategoriaRepository categoriaRepo = new CategoriaPersistenciaJPA();
-        IFornecedorRepository fornecedorRepo = new FornecedorPersistenciaCSV("dados/fornecedores.csv");
+        IFornecedorRepository fornecedorRepo = new FornecedorPersistenciaJPA();
         IContratoRepository contratoRepo = new ContratoPersistenciaJPA();
         IMultaRepository multaRepo = new MultaPersistenciaJPA();
 
@@ -54,8 +52,14 @@ public class LojaApp extends Application {
         IContratoBusiness contratoBusiness = new ContratoBusiness(contratoRepo, itemBusiness, usuarioBusiness);
         IMultaBusiness multaBusiness = new MultaBusiness(multaRepo);
 
-        return new LojaFacade(usuarioBusiness, itemBusiness, categoriaBusiness,
-                fornecedorBusiness, contratoBusiness, multaBusiness);
+        return new LojaFacade(
+                usuarioBusiness,
+                itemBusiness,
+                categoriaBusiness,
+                fornecedorBusiness,
+                contratoBusiness,
+                multaBusiness
+        );
     }
 
     @Override
