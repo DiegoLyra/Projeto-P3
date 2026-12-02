@@ -1,19 +1,33 @@
-package com.loja.model;
 
+package com.loja.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-
 @Entity
+@Table(name = "fornecedores")
 public class Fornecedor {
+
+    @Id
     private String id;
+
+    @Column(nullable = false)
     private String nome;
+
+    @Column(nullable = false, unique = true)
     private String cnpj;
+
     private String telefone;
+
+    @Column(name = "historico")
     private boolean historico;
+
+
+    
+
+    public Fornecedor() {}
 
     public Fornecedor(String id, String nome, String cnpj, String telefone) {
         this.id = id;
@@ -23,44 +37,42 @@ public class Fornecedor {
         this.historico = false;
     }
 
-    public Fornecedor() {}
+    public String getId() {
+        return id;
+    }
 
-    @id
-    public String getId(){
-        return this.id;
+    public String getNome() {
+        return nome;
     }
-    @Column(nullable = false)
-    public String getNome(){
-        return this.nome;
+
+    public String getCnpj() {
+        return cnpj;
     }
-    @Column(nullable = false, unique = true)
-    public String getCnpj(){
-        return this.cnpj;
+
+    public String getTelefone() {
+        return telefone;
     }
-    public String getTelefone(){
-        return this.telefone;
-    }
-    @Column(name = "historico")
+
     public boolean hasHistorico() {
-        return this.historico;
+        return historico;
     }
 
-
-
-
-
-    public void setId(String id){
+    public void setId(String id) {
         this.id = id;
     }
-    public void setNome(String nome){
+
+    public void setNome(String nome) {
         this.nome = nome;
     }
-    public void setCnpj(String cnpj){
+
+    public void setCnpj(String cnpj) {
         this.cnpj = cnpj;
     }
-    public void setTelefone(String telefone){
+
+    public void setTelefone(String telefone) {
         this.telefone = telefone;
     }
+
     public void setHistorico(boolean historico) {
         this.historico = historico;
     }
