@@ -1,3 +1,4 @@
+
 package com.loja.business;
 
 import java.math.BigDecimal;
@@ -13,43 +14,64 @@ import com.loja.model.ContratoAluguel;
 import com.loja.model.Multa;
 import com.loja.repositories.interfaces.IMultaRepository;
 
-public class MultaBusiness implements IMultaBusiness{
+public class MultaBusiness implements IMultaBusiness {
 
     private final IMultaRepository multaRepository;
-    private static final BigDecimal valorFixoPenalidade = new BigDecimal("20.00");
-    private static final BigDecimal valorTaxaDiaria = new BigDecimal ("5.50");
 
-    public MultaBusiness(IMultaRepository multaRepository){
+    private static final BigDecimal VALOR_FIXO_PENALIDADE = new BigDecimal("20.00");
+    private static final BigDecimal VALOR_TAXA_DIARIA = new BigDecimal("5.50");
+
+    public MultaBusiness(IMultaRepository multaRepository) {
         this.multaRepository = multaRepository;
     }
 
-    public void aplicar(ContratoAluguel contrato){
-        if (contrato == null){
+    @Override
+    public void aplicar(ContratoAluguel contrato) {
+        if (contrato == null) {
             throw new MultaException("Não é possível aplicar multa para um contrato nulo.");
+        }
+
+        if (contrato.getDataPrevDevolucao() == null) {
+            throw new MultaException("A data prevista de devolução não foi informada.");
+        }
+
+        if (contrato.getDataEfetivaDevolucao() == null) {
+            throw new MultaException("A data efetiva de devolução não foi informada.");
         }
 
         BigDecimal valorAtraso = calcularAtraso(contrato);
 
-        if (valorAtraso.compareTo(BigDecimal.ZERO) <= 0){
+        if (valorAtraso.compareTo(BigDecimal.ZERO) <= 0) {
             throw new MultaException("Este contrato não possui dias de atraso para aplicação da multa.");
         }
 
-        long dias = ChronoUnit.DAYS.between(contrato.getDataPrevDevolucao(), contrato.getDataEfetivaDevolucao());
-        int diasAtraso = (int) dias;
+        long diasAtraso = ChronoUnit.DAYS.between(
+                contrato.getDataPrevDevolucao(),
+                contrato.getDataEfetivaDevolucao()
+        );
 
-        Multa novaMulta = new Multa(null, contrato, "Atraso na devolução do item", valorFixoPenalidade, valorTaxaDiaria, diasAtraso, "PENDENTE");
+        Multa novaMulta = new Multa(
+                null,
+                contrato,
+                "Atraso na devolução do item",
+                VALOR_FIXO_PENALIDADE,
+                VALOR_TAXA_DIARIA,
+                (int) diasAtraso,
+                "PENDENTE"
+        );
 
         multaRepository.salvar(novaMulta);
     }
 
     @Override
-    public void quitar(String multaId){
-        if (multaId == null || multaId.trim().isEmpty()){
+    public void quitar(String multaId) {
+        if (multaId == null || multaId.isBlank()) {
             throw new MultaException("ID da multa inválido para operação de quitação.");
         }
+
         Multa existente = multaRepository.buscar(multaId);
 
-        if (existente == null){
+        if (existente == null) {
             throw new MultaException("Multa não encontrada para o ID: " + multaId);
         }
 
@@ -59,7 +81,7 @@ public class MultaBusiness implements IMultaBusiness{
 
     @Override
     public Map<String, Multa> listarPorCliente(String clienteId) {
-        if (clienteId == null || clienteId.trim().isEmpty()) {
+        if (clienteId == null || clienteId.isBlank()) {
             throw new MultaException("ID do cliente inválido para a consulta.");
         }
 
@@ -78,27 +100,34 @@ public class MultaBusiness implements IMultaBusiness{
     }
 
     @Override
-    public BigDecimal calcularAtraso(ContratoAluguel contrato){
-        if (contrato == null){
-            return BigDecimal.ZERO;
-        }
-        LocalDate dataFinalCalculo = contrato.getDataEfetivaDevolucao() != null ?
-                contrato.getDataEfetivaDevolucao() : LocalDate.now(ZoneId.systemDefault());  //trocou colocando Zone id
-
-        long diasAtraso = ChronoUnit.DAYS.between(contrato.getDataPrevDevolucao(), dataFinalCalculo);
-
-        if (diasAtraso <= 0){
+    public BigDecimal calcularAtraso(ContratoAluguel contrato) {
+        if (contrato == null || contrato.getDataPrevDevolucao() == null) {
             return BigDecimal.ZERO;
         }
 
-        BigDecimal totalDiario = valorTaxaDiaria.multiply(BigDecimal.valueOf(diasAtraso));
+        LocalDate dataFinalCalculo = contrato.getDataEfetivaDevolucao() != null
+                ? contrato.getDataEfetivaDevolucao()
+                : LocalDate.now(ZoneId.systemDefault());
 
-        return valorFixoPenalidade.add(totalDiario);
+        long diasAtraso = ChronoUnit.DAYS.between(
+                contrato.getDataPrevDevolucao(),
+                dataFinalCalculo
+        );
+
+        if (diasAtraso <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal totalDiario = VALOR_TAXA_DIARIA.multiply(
+                BigDecimal.valueOf(diasAtraso)
+        );
+
+        return VALOR_FIXO_PENALIDADE.add(totalDiario);
     }
 
     @Override
     public boolean possuiMultaPendente(String clienteId) {
-        if (clienteId == null || clienteId.trim().isEmpty()) {
+        if (clienteId == null || clienteId.isBlank()) {
             return false;
         }
 
@@ -120,38 +149,46 @@ public class MultaBusiness implements IMultaBusiness{
     }
 
     @Override
-    public Multa buscar(String id){
-        if (id == null || id.trim().isEmpty()) {
+    public Multa buscar(String id) {
+        if (id == null || id.isBlank()) {
             throw new MultaException("ID fornecido é inválido para busca.");
         }
+
         Multa multa = multaRepository.buscar(id);
-        if(multa == null){
-            throw new MultaException("Multa não encontrada para o Id: " + id);
+
+        if (multa == null) {
+            throw new MultaException("Multa não encontrada para o ID: " + id);
         }
+
         return multa;
     }
 
     @Override
-    public void atualizar(Multa multa){
-        if (multa == null){
+    public void atualizar(Multa multa) {
+        if (multa == null) {
             throw new MultaException("Multa inválida para atualização!");
         }
-        this.buscar(multa.getId());
+
+        if (multa.getId() == null || multa.getId().isBlank()) {
+            throw new MultaException("ID da multa inválido para atualização.");
+        }
+
+        buscar(multa.getId());
         multaRepository.atualizar(multa);
     }
 
     @Override
     public void deletarMulta(String id) {
-        if (id == null || id.trim().isEmpty()) {
+        if (id == null || id.isBlank()) {
             throw new MultaException("ID inválido para exclusão da multa.");
         }
 
         boolean deletado = multaRepository.deletar(id);
 
         if (!deletado) {
-            throw new MultaException("Não foi possível deletar: Multa não encontrada com o ID: " + id);
+            throw new MultaException(
+                    "Não foi possível deletar: Multa não encontrada com o ID: " + id
+            );
         }
     }
-
-    
 }
