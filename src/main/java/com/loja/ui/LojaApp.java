@@ -18,7 +18,7 @@ import com.loja.padrao.facade.interfaces.ILojaFacade;
 import com.loja.repositories.CategoriaPersistenciaJPA;
 import com.loja.repositories.ContratoPersistenciaJPA;
 import com.loja.repositories.FornecedorPersistenciaCSV;
-import com.loja.repositories.ItemPersistenciaCSV;
+import com.loja.repositories.ItemPersistenciaJPA;
 import com.loja.repositories.MultaPersistenciaJPA;
 import com.loja.repositories.UsuarioPersistenciaCSV;
 import com.loja.repositories.UsuarioPersistenciaJPA;
@@ -31,6 +31,7 @@ import com.loja.repositories.interfaces.IUsuarioRepository;
 import com.loja.repositories.jpa.JPAUtil;
 import com.loja.ui.navigation.Navigator;
 
+
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -40,7 +41,7 @@ public class LojaApp extends Application {
 
     public static ILojaFacade montarFacade() {
         IUsuarioRepository usuarioRepo = new UsuarioPersistenciaJPA();
-        IItemRepository itemRepo = new ItemPersistenciaCSV("dados/itens.csv");
+        IItemRepository itemRepo = new ItemPersistenciaJPA();
         ICategoriaRepository categoriaRepo = new CategoriaPersistenciaJPA();
         IFornecedorRepository fornecedorRepo = new FornecedorPersistenciaCSV("dados/fornecedores.csv");
         IContratoRepository contratoRepo = new ContratoPersistenciaJPA();

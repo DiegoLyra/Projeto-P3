@@ -1,3 +1,4 @@
+
 package com.loja.repositories;
 
 import java.util.HashMap;
@@ -6,8 +7,7 @@ import java.util.Map;
 
 import com.loja.model.Cliente;
 import com.loja.model.ContratoAluguel;
-// descomentar aqui quando itens estiver pronto
-// import com.loja.model.Item;
+import com.loja.model.Item;
 import com.loja.repositories.interfaces.IContratoRepository;
 import com.loja.repositories.jpa.JPAUtil;
 
@@ -21,13 +21,11 @@ public class ContratoPersistenciaJPA implements IContratoRepository {
             Cliente cliente = em.getReference(
                     Cliente.class, contrato.getCliente().getId());
 
-            // descomentar aqui quando itens estiver pronto
-            // Item item = em.getReference(
-            //         Item.class, contrato.getItem().getId());
+            Item item = em.getReference(
+                    Item.class, contrato.getItem().getId());
 
             contrato.setCliente(cliente);
-            // descomentar aqui quando itens estiver pronto
-            // contrato.setItem(item);
+            contrato.setItem(item);
 
             em.persist(contrato);
             return null;
@@ -39,8 +37,7 @@ public class ContratoPersistenciaJPA implements IContratoRepository {
         return JPAUtil.read(em -> em.createQuery(
                 "SELECT c FROM ContratoAluguel c " +
                 "LEFT JOIN FETCH c.cliente " +
-                // descomentar aqui quando itens estiver pronto
-                // "LEFT JOIN FETCH c.item " +
+                "LEFT JOIN FETCH c.item " +
                 "WHERE c.id = :id",
                 ContratoAluguel.class)
                 .setParameter("id", id.toUpperCase())
@@ -54,9 +51,8 @@ public class ContratoPersistenciaJPA implements IContratoRepository {
         return JPAUtil.read(em -> {
             List<ContratoAluguel> contratos = em.createQuery(
                     "SELECT DISTINCT c FROM ContratoAluguel c " +
-                    "LEFT JOIN FETCH c.cliente",
-                    // descomentar aqui quando itens estiver pronto
-                    // + " LEFT JOIN FETCH c.item"
+                    "LEFT JOIN FETCH c.cliente " +
+                    "LEFT JOIN FETCH c.item",
                     ContratoAluguel.class)
                     .getResultList();
 
@@ -70,8 +66,7 @@ public class ContratoPersistenciaJPA implements IContratoRepository {
             List<ContratoAluguel> contratos = em.createQuery(
                     "SELECT DISTINCT c FROM ContratoAluguel c " +
                     "LEFT JOIN FETCH c.cliente " +
-                    // descomentar aqui quando itens estiver pronto
-                    // "LEFT JOIN FETCH c.item " +
+                    "LEFT JOIN FETCH c.item " +
                     "WHERE c.cliente.id = :clienteId",
                     ContratoAluguel.class)
                     .setParameter("clienteId", cliente.getId())
@@ -87,8 +82,7 @@ public class ContratoPersistenciaJPA implements IContratoRepository {
             List<ContratoAluguel> contratos = em.createQuery(
                     "SELECT DISTINCT c FROM ContratoAluguel c " +
                     "LEFT JOIN FETCH c.cliente " +
-                    // descomentar aqui quando itens estiver pronto
-                    // "LEFT JOIN FETCH c.item " +
+                    "LEFT JOIN FETCH c.item " +
                     "WHERE UPPER(c.status) = UPPER(:status)",
                     ContratoAluguel.class)
                     .setParameter("status", status)
@@ -117,11 +111,10 @@ public class ContratoPersistenciaJPA implements IContratoRepository {
                         Cliente.class, contrato.getCliente().getId()));
             }
 
-            // descomentar aqui quando itens estiver pronto
-            // if (contrato.getItem() != null) {
-            //     contrato.setItem(em.getReference(
-            //             Item.class, contrato.getItem().getId()));
-            // }
+            if (contrato.getItem() != null) {
+                contrato.setItem(em.getReference(
+                        Item.class, contrato.getItem().getId()));
+            }
 
             em.merge(contrato);
             return true;

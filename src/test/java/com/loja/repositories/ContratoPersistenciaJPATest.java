@@ -1,3 +1,4 @@
+
 package com.loja.repositories;
 
 import com.loja.model.Cliente;
@@ -49,10 +50,8 @@ class ContratoPersistenciaJPATest {
                 "456"
         );
 
-        // descomentar aqui quando itens estiver pronto
-        // "I1" + identificador,
         item = new Item(
-                "I1",
+                "I1" + identificador,
                 "Furadeira",
                 new BigDecimal("50.00"),
                 new BigDecimal("500.00"),
@@ -67,8 +66,7 @@ class ContratoPersistenciaJPATest {
         JPAUtil.write(em -> {
             em.persist(cliente);
             em.persist(outroCliente);
-            // descomentar aqui quando itens estiver pronto
-            // em.persist(item);
+            em.persist(item);
             return null;
         });
     }
@@ -76,6 +74,7 @@ class ContratoPersistenciaJPATest {
     @AfterEach
     void tearDown() {
         JPAUtil.write(em -> {
+
             em.createQuery(
                     "DELETE FROM ContratoAluguel c " +
                     "WHERE c.cliente.id IN (:id1, :id2)"
@@ -83,6 +82,12 @@ class ContratoPersistenciaJPATest {
             .setParameter("id1", cliente.getId())
             .setParameter("id2", outroCliente.getId())
             .executeUpdate();
+
+            Item itemBanco = em.find(Item.class, item.getId());
+
+            if (itemBanco != null) {
+                em.remove(itemBanco);
+            }
 
             Cliente clienteBanco =
                     em.find(Cliente.class, cliente.getId());
@@ -98,12 +103,6 @@ class ContratoPersistenciaJPATest {
                 em.remove(outroClienteBanco);
             }
 
-            // descomentar aqui quando itens estiver pronto
-            // Item itemBanco = em.find(Item.class, item.getId());
-            // if (itemBanco != null) {
-            //     em.remove(itemBanco);
-            // }
-
             return null;
         });
     }
@@ -118,22 +117,16 @@ class ContratoPersistenciaJPATest {
             BigDecimal valorTotal,
             String status) {
 
-        ContratoAluguel contrato =
-                new ContratoAluguel.Builder()
-                        .id(id)
-                        .cliente(cliente)
-                        .item(item)
-                        .dataRetirada(retirada)
-                        .dataPrevDevolucao(prevDevolucao)
-                        .dataEfetivaDevolucao(efetivaDevolucao)
-                        .valorTotal(valorTotal)
-                        .status(status)
-                        .build();
-
-        // remover aqui quando itens estiver pronto
-        contrato.setItemId(item.getId());
-
-        return contrato;
+        return new ContratoAluguel.Builder()
+                .id(id)
+                .cliente(cliente)
+                .item(item)
+                .dataRetirada(retirada)
+                .dataPrevDevolucao(prevDevolucao)
+                .dataEfetivaDevolucao(efetivaDevolucao)
+                .valorTotal(valorTotal)
+                .status(status)
+                .build();
     }
 
     private String idContrato(String sufixo) {
@@ -145,6 +138,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("salvar e buscar: deve recuperar contrato salvo pelo id")
     void salvar_devePersistir_e_buscarDeveRecuperar() {
+
         ContratoAluguel contrato = criarContrato(
                 idContrato("01"), cliente, item,
                 dataRetirada, dataPrevDevolucao,
@@ -159,9 +153,7 @@ class ContratoPersistenciaJPATest {
         assertNotNull(resultado);
         assertEquals(idContrato("01"), resultado.getId());
         assertEquals("ATIVO", resultado.getStatus());
-        // descomentar aqui quando itens estiver pronto
-        // assertEquals(item.getId(), resultado.getItem().getId());
-        assertEquals("I1", resultado.getItemId());
+        assertEquals(item.getId(), resultado.getItem().getId());
         assertEquals(cliente.getId(), resultado.getCliente().getId());
     }
 
@@ -174,6 +166,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("salvar: deve normalizar id para maiúsculo")
     void salvar_deveNormalizarId_paraMaiusculo() {
+
         ContratoAluguel contrato = criarContrato(
                 idContrato("01").toLowerCase(),
                 cliente, item,
@@ -191,6 +184,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("listar: deve retornar todos os contratos salvos")
     void listar_deveRetornarContratosSalvos() {
+
         repositorio.salvar(criarContrato(
                 idContrato("01"), cliente, item,
                 dataRetirada, dataPrevDevolucao,
@@ -213,6 +207,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("listar por status: deve retornar apenas contratos ATIVOS")
     void listarPorStatus_deveRetornarApenasAtivos() {
+
         repositorio.salvar(criarContrato(
                 idContrato("01"), cliente, item,
                 dataRetirada, dataPrevDevolucao,
@@ -235,6 +230,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("listar por cliente: deve retornar contratos do cliente informado")
     void listarPorCliente_deveRetornarContratosDoClienteCorreto() {
+
         repositorio.salvar(criarContrato(
                 idContrato("01"), cliente, item,
                 dataRetirada, dataPrevDevolucao,
@@ -259,6 +255,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("atualizar: deve atualizar contrato existente")
     void atualizar_deveRetornarTrue_quandoContratoExiste() {
+
         ContratoAluguel contrato = criarContrato(
                 idContrato("01"), cliente, item,
                 dataRetirada, dataPrevDevolucao,
@@ -272,6 +269,7 @@ class ContratoPersistenciaJPATest {
         boolean resultado = repositorio.atualizar(contrato);
 
         assertTrue(resultado);
+
         assertEquals(
                 "ENCERRADO",
                 repositorio.buscar(idContrato("01")).getStatus()
@@ -281,6 +279,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("atualizar: deve retornar false quando contrato não existe")
     void atualizar_deveRetornarFalse_quandoContratoNaoExiste() {
+
         ContratoAluguel contrato = criarContrato(
                 idContrato("INEXISTENTE"), cliente, item,
                 dataRetirada, dataPrevDevolucao,
@@ -295,6 +294,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("deletar: deve remover contrato existente")
     void deletar_deveRetornarTrue_e_removerContrato() {
+
         repositorio.salvar(criarContrato(
                 idContrato("01"), cliente, item,
                 dataRetirada, dataPrevDevolucao,
@@ -319,6 +319,7 @@ class ContratoPersistenciaJPATest {
     @Test
     @DisplayName("buscar: deve recuperar datas e valor total corretamente")
     void buscar_deveRecuperarDatasEValorTotal() {
+
         LocalDate dataEfetiva =
                 LocalDate.of(2025, 1, 20);
 
@@ -337,6 +338,7 @@ class ContratoPersistenciaJPATest {
         assertEquals(dataRetirada, resultado.getDataRetirada());
         assertEquals(dataPrevDevolucao, resultado.getDataPrevDevolucao());
         assertEquals(dataEfetiva, resultado.getDataEfetivaDevolucao());
+
         assertEquals(
                 0,
                 new BigDecimal("250.00").compareTo(resultado.getValorTotal())
