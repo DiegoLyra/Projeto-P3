@@ -5,7 +5,6 @@ import com.loja.model.Categoria;
 import com.loja.repositories.interfaces.ICategoriaRepository;
 import com.loja.repositories.jpa.JPAUtil;
 
-import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 
 import java.util.HashMap;

@@ -50,7 +50,7 @@ public class MultaFuncionarioController {
     private ILojaFacade facade;
 
     private final NumberFormat formatoMoeda =
-            NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
+            NumberFormat.getCurrencyInstance(Locale.of("pt", "BR"));
 
     @FXML
     public void initialize() {
