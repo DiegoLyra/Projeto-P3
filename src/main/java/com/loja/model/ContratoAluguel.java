@@ -1,3 +1,4 @@
+
 package com.loja.model;
 
 import java.math.BigDecimal;
@@ -17,52 +18,37 @@ public class ContratoAluguel {
     @JoinColumn(name = "cliente_id", nullable = false)
     private Cliente cliente;
 
-    // remover aqui quando itens estiver pronto
-    // Apenas o ID do Item será persistido pelo JPA.
-    @Column(name = "item_id", nullable = false)
-    private String itemId;
-
-    // remover aqui quando itens estiver pronto
-    // O objeto Item continua disponível para a aplicação,
-    // mas não será gerenciado nem persistido pelo JPA.
-    @Transient
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "item_id", nullable = false)
     private Item item;
 
-    // descomentar aqui quando itens estiver pronto
-    // @ManyToOne(fetch = FetchType.LAZY)
-    // @JoinColumn(name = "item_id", nullable = false)
-    // private Item item;
-
     private LocalDate dataRetirada;
+
     private LocalDate dataPrevDevolucao;
+
     private LocalDate dataEfetivaDevolucao;
 
     @Column(precision = 10, scale = 2)
     private BigDecimal valorTotal;
 
     private String status;
+
     private Boolean historico;
+
+    public ContratoAluguel() {
+        // Construtor vazio exigido pelo JPA.
+    }
 
     private ContratoAluguel(Builder builder) {
         this.id = builder.id;
         this.cliente = builder.cliente;
         this.item = builder.item;
-
-        // remover aqui quando itens estiver pronto
-        this.itemId = builder.itemId != null
-                ? builder.itemId
-                : builder.item != null ? builder.item.getId() : null;
-
         this.dataRetirada = builder.dataRetirada;
         this.dataPrevDevolucao = builder.dataPrevDevolucao;
         this.dataEfetivaDevolucao = builder.dataEfetivaDevolucao;
         this.valorTotal = builder.valorTotal;
         this.status = builder.status;
         this.historico = false;
-    }
-
-    public ContratoAluguel() {
-        // Construtor vazio exigido pelo JPA.
     }
 
     // Getters
@@ -77,11 +63,6 @@ public class ContratoAluguel {
 
     public Item getItem() {
         return item;
-    }
-
-    // remover aqui quando itens estiver pronto
-    public String getItemId() {
-        return itemId;
     }
 
     public LocalDate getDataRetirada() {
@@ -120,13 +101,6 @@ public class ContratoAluguel {
 
     public void setItem(Item item) {
         this.item = item;
-        // remover aqui quando itens estiver pronto
-        this.itemId = item != null ? item.getId() : null;
-    }
-
-    // remover aqui quando itens estiver pronto
-    public void setItemId(String itemId) {
-        this.itemId = itemId;
     }
 
     public void setDataRetirada(LocalDate dataRetirada) {
@@ -160,8 +134,6 @@ public class ContratoAluguel {
         private String id;
         private Cliente cliente;
         private Item item;
-        // remover aqui quando itens estiver pronto
-        private String itemId;
         private LocalDate dataRetirada;
         private LocalDate dataPrevDevolucao;
         private LocalDate dataEfetivaDevolucao;
@@ -180,14 +152,6 @@ public class ContratoAluguel {
 
         public Builder item(Item item) {
             this.item = item;
-            // remover aqui quando itens estiver pronto
-            this.itemId = item != null ? item.getId() : null;
-            return this;
-        }
-
-        // remover aqui quando itens estiver pronto
-        public Builder itemId(String itemId) {
-            this.itemId = itemId;
             return this;
         }
 

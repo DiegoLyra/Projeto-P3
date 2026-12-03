@@ -23,7 +23,6 @@ import com.loja.business.interfaces.IItemBusiness;
 import com.loja.business.interfaces.IMultaBusiness;
 import com.loja.business.interfaces.IUsuarioBusiness;
 import com.loja.exceptions.ItemException;
-import com.loja.exceptions.PersistenciaException;
 import com.loja.model.Administrador;
 import com.loja.model.Categoria;
 import com.loja.model.Cliente;
@@ -37,7 +36,8 @@ import com.loja.padrao.facade.interfaces.ILojaFacade;
 
 public class LojaFacade implements ILojaFacade {
 
-    private static final Logger logger = LoggerFactory.getLogger(LojaFacade.class);
+    private static final Logger logger =
+            LoggerFactory.getLogger(LojaFacade.class);
 
     private final IUsuarioBusiness usuarioBusiness;
     private final IItemBusiness itemBusiness;
@@ -46,12 +46,13 @@ public class LojaFacade implements ILojaFacade {
     private final IContratoBusiness contratoBusiness;
     private final IMultaBusiness multaBusiness;
 
-    public LojaFacade(IUsuarioBusiness usuarioBusiness,
-                      IItemBusiness itemBusiness,
-                      ICategoriaBusiness categoriaBusiness,
-                      IFornecedorBusiness fornecedorBusiness,
-                      IContratoBusiness contratoBusiness,
-                      IMultaBusiness multaBusiness) {
+    public LojaFacade(
+            IUsuarioBusiness usuarioBusiness,
+            IItemBusiness itemBusiness,
+            ICategoriaBusiness categoriaBusiness,
+            IFornecedorBusiness fornecedorBusiness,
+            IContratoBusiness contratoBusiness,
+            IMultaBusiness multaBusiness) {
 
         this.usuarioBusiness = usuarioBusiness;
         this.itemBusiness = itemBusiness;
@@ -61,51 +62,75 @@ public class LojaFacade implements ILojaFacade {
         this.multaBusiness = multaBusiness;
 
         carregarCategoriasSeedSeVazio();
-        resolverDependencias();
     }
 
     private void carregarCategoriasSeedSeVazio() {
+
         if (!categoriaBusiness.listar().isEmpty()) {
             return;
         }
 
         Path seedPath = Path.of("dados", "categorias-seed.sql");
+
         if (!Files.exists(seedPath)) {
-            logger.warn("Arquivo seed não encontrado em: {}", seedPath.toAbsolutePath());
+            logger.warn(
+                    "Arquivo seed não encontrado em: {}",
+                    seedPath.toAbsolutePath()
+            );
             return;
         }
 
         try {
-            String sql = Files.readString(seedPath, StandardCharsets.UTF_8);
-            try (Connection conn = DriverManager.getConnection("jdbc:sqlite:loja_aluga_tudo.db?foreign_keys=true");
+            String sql = Files.readString(
+                    seedPath,
+                    StandardCharsets.UTF_8
+            );
+
+            try (Connection conn = DriverManager.getConnection(
+                    "jdbc:sqlite:loja_aluga_tudo.db?foreign_keys=true");
                  Statement stmt = conn.createStatement()) {
+
                 for (String comando : sql.split(";")) {
+
                     String limpo = comando.trim();
+
                     if (!limpo.isEmpty() && !limpo.startsWith("--")) {
                         stmt.execute(limpo);
                     }
                 }
             }
-            logger.info("Categorias iniciais carregadas com sucesso de {}", seedPath);
+
+            logger.info(
+                    "Categorias iniciais carregadas com sucesso de {}",
+                    seedPath
+            );
+
         } catch (IOException | java.sql.SQLException e) {
-            logger.error("Erro ao executar seed de categorias: {}", e.getMessage(), e);
+
+            logger.error(
+                    "Erro ao executar seed de categorias: {}",
+                    e.getMessage(),
+                    e
+            );
         }
     }
 
     /* =========================================================================
-    - 1. RELATÓRIOS
-    - ========================================================================= */
+       1. RELATÓRIOS
+       ========================================================================= */
 
     @Override
     public String gerarRelatorioItensAlugados() {
 
-        Map<String, ContratoAluguel> ativos = contratoBusiness.listarAtivos();
+        Map<String, ContratoAluguel> ativos =
+                contratoBusiness.listarAtivos();
 
         if (ativos.isEmpty()) {
             return "Nenhum item alugado no momento.";
         }
 
-        LocalDate hoje = LocalDate.now(ZoneId.of("America/Recife"));
+        LocalDate hoje =
+                LocalDate.now(ZoneId.of("America/Recife"));
 
         StringBuilder relatorio = new StringBuilder();
 
@@ -121,17 +146,23 @@ public class LojaFacade implements ILojaFacade {
                 .filter(c -> hoje.isAfter(c.getDataPrevDevolucao()))
                 .count();
 
-        relatorio.append("Total alugados: %d | Em atraso: %d%n"
-                .formatted(ativos.size(), atrasados));
+        relatorio.append(
+                "Total alugados: %d | Em atraso: %d%n"
+                        .formatted(ativos.size(), atrasados)
+        );
 
         return relatorio.toString();
     }
 
-    private String formatarLinhaContrato(ContratoAluguel c, LocalDate hoje) {
+    private String formatarLinhaContrato(
+            ContratoAluguel c,
+            LocalDate hoje) {
 
-        boolean emAtraso = hoje.isAfter(c.getDataPrevDevolucao());
+        boolean emAtraso =
+                hoje.isAfter(c.getDataPrevDevolucao());
 
-        String tagAtraso = emAtraso ? "   *** EM ATRASO ***" : "";
+        String tagAtraso =
+                emAtraso ? "   *** EM ATRASO ***" : "";
 
         return """
                 Contrato : %s
@@ -151,7 +182,9 @@ public class LojaFacade implements ILojaFacade {
     }
 
     @Override
-    public String gerarRelatorioFaturamento(LocalDate inicio, LocalDate fim) {
+    public String gerarRelatorioFaturamento(
+            LocalDate inicio,
+            LocalDate fim) {
 
         if (inicio == null || fim == null || inicio.isAfter(fim)) {
             throw new IllegalArgumentException(
@@ -159,21 +192,27 @@ public class LojaFacade implements ILojaFacade {
             );
         }
 
-        BigDecimal totalAlugueis = contratoBusiness.listar().values().stream()
-                .filter(c -> c.getStatus().equalsIgnoreCase("ENCERRADO")
-                        && c.getDataEfetivaDevolucao() != null
-                        && !c.getDataEfetivaDevolucao().isBefore(inicio)
-                        && !c.getDataEfetivaDevolucao().isAfter(fim))
-                .map(ContratoAluguel::getValorTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAlugueis =
+                contratoBusiness.listar().values().stream()
+                        .filter(c ->
+                                c.getStatus().equalsIgnoreCase("ENCERRADO")
+                                && c.getDataEfetivaDevolucao() != null
+                                && !c.getDataEfetivaDevolucao().isBefore(inicio)
+                                && !c.getDataEfetivaDevolucao().isAfter(fim)
+                        )
+                        .map(ContratoAluguel::getValorTotal)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalMultas = multaBusiness.listar().values().stream()
-                .filter(m -> m.getStatus().equalsIgnoreCase("QUITADA")
-                        && m.getContrato().getDataEfetivaDevolucao() != null
-                        && !m.getContrato().getDataEfetivaDevolucao().isBefore(inicio)
-                        && !m.getContrato().getDataEfetivaDevolucao().isAfter(fim))
-                .map(Multa::getValorTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalMultas =
+                multaBusiness.listar().values().stream()
+                        .filter(m ->
+                                m.getStatus().equalsIgnoreCase("QUITADA")
+                                && m.getContrato().getDataEfetivaDevolucao() != null
+                                && !m.getContrato().getDataEfetivaDevolucao().isBefore(inicio)
+                                && !m.getContrato().getDataEfetivaDevolucao().isAfter(fim)
+                        )
+                        .map(Multa::getValorTotal)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return """
                 === RELATÓRIO DE FATURAMENTO ===
@@ -192,8 +231,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-    - 2. USUÁRIO (CLIENTE / FUNCIONÁRIO / ADM)
-    - ========================================================================= */
+       2. USUÁRIO (CLIENTE / FUNCIONÁRIO / ADM)
+       ========================================================================= */
 
     @Override
     public void cadastrarCliente(Cliente cliente) {
@@ -208,7 +247,11 @@ public class LojaFacade implements ILojaFacade {
     }
 
     @Override
-    public Cliente cadastrarCliente(String nome, String email, String senha) {
+    public Cliente cadastrarCliente(
+            String nome,
+            String email,
+            String senha) {
+
         return usuarioBusiness.cadastrarCliente(nome, email, senha);
     }
 
@@ -247,7 +290,9 @@ public class LojaFacade implements ILojaFacade {
     }
 
     @Override
-    public Usuario autenticarUsuario(String email, String senha) {
+    public Usuario autenticarUsuario(
+            String email,
+            String senha) {
 
         if (email == null || senha == null) {
             throw new IllegalArgumentException(
@@ -307,8 +352,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-    - 3. CONTRATO (ALUGUEL / DEVOLUÇÃO)
-    - ========================================================================= */
+       3. CONTRATO (ALUGUEL / DEVOLUÇÃO)
+       ========================================================================= */
 
     @Override
     public ContratoAluguel registrarAluguel(
@@ -329,7 +374,9 @@ public class LojaFacade implements ILojaFacade {
     public ContratoAluguel buscarContrato(String id) {
 
         if (id == null || id.trim().isEmpty()) {
-            throw new IllegalArgumentException("ID de contrato inválido.");
+            throw new IllegalArgumentException(
+                    "ID de contrato inválido."
+            );
         }
 
         return contratoBusiness.buscar(id);
@@ -375,8 +422,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-    - 4. ITEM
-    - ========================================================================= */
+       4. ITEM
+       ========================================================================= */
 
     @Override
     public void cadastrarItem(Item i) {
@@ -433,8 +480,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-    - 5. CATEGORIA
-    - ========================================================================= */
+       5. CATEGORIA
+       ========================================================================= */
 
     @Override
     public void cadastrarCategoria(Categoria c) {
@@ -462,8 +509,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-    - 6. FORNECEDOR
-    - ========================================================================= */
+       6. FORNECEDOR
+       ========================================================================= */
 
     @Override
     public void cadastrarFornecedor(Fornecedor f) {
@@ -491,8 +538,8 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-    - 7. MULTA
-    - ========================================================================= */
+       7. MULTA
+       ========================================================================= */
 
     @Override
     public void aplicarMulta(ContratoAluguel contrato) {
@@ -558,95 +605,11 @@ public class LojaFacade implements ILojaFacade {
     }
 
     /* =========================================================================
-    - 8. GERAIS
-    - ========================================================================= */
+       8. GERAIS
+       ========================================================================= */
 
-    public void resolverDependencias() {
-
-        // =====================================================
-        // 1. DIAGNÓSTICO DAS CATEGORIAS
-        // =====================================================
-
-        System.out.println("\n========== CATEGORIAS NO BANCO ==========");
-
-        System.out.println(categoriaBusiness.listar().keySet());
-
-        System.out.println("\n========== CATEGORIAS DOS ITENS ==========");
-
-        for (Item item : itemBusiness.listar().values()) {
-
-            String categoriaId = item.getCategoria() != null
-                    ? item.getCategoria().getId()
-                    : "NULL";
-
-            System.out.println(
-                    "Item: " + item.getId()
-                    + " | Categoria: " + categoriaId
-            );
-        }
-
-        System.out.println("\n=========================================\n");
-
-
-        // =====================================================
-        // 2. RESOLVER DEPENDÊNCIAS DOS ITENS
-        // =====================================================
-
-        for (Item item : itemBusiness.listar().values()) {
-
-            Categoria categoria = categoriaBusiness.buscar(
-                    item.getCategoria().getId()
-            );
-
-            Fornecedor fornecedor = fornecedorBusiness.buscar(
-                    item.getFornecedor().getId()
-            );
-
-            item.setCategoria(categoria);
-            item.setFornecedor(fornecedor);
-
-            itemBusiness.atualizar(item);
-        }
-
-
-        // =====================================================
-        // 3. RESOLVER DEPENDÊNCIAS DOS CONTRATOS
-        // =====================================================
-
-        for (ContratoAluguel contrato : contratoBusiness.listar().values()) {
-
-            Cliente cliente = (Cliente) usuarioBusiness.buscarPorId(
-                    contrato.getCliente().getId()
-            );
-
-            Item item = itemBusiness.buscar(contrato.getItemId());
-
-            contrato.setCliente(cliente);
-            contrato.setItem(item);
-
-            contratoBusiness.atualizar(contrato);
-        }
-    }
 
     public void salvarTudo() {
-
-        salvarComTratamento("itens", itemBusiness::salvarDados);
-        salvarComTratamento("fornecedores", fornecedorBusiness::salvarDados);
-    }
-
-    private void salvarComTratamento(String nomeEntidade, Runnable acaoDeSalvar) {
-
-        try {
-            acaoDeSalvar.run();
-
-        } catch (PersistenciaException e) {
-
-            logger.error(
-                    "Erro ao salvar {}: {}",
-                    nomeEntidade,
-                    e.getMessage(),
-                    e
-            );
-        }
+   
     }
 }

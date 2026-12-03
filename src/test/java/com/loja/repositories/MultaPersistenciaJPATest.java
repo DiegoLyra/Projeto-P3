@@ -1,11 +1,14 @@
 
 package com.loja.repositories;
 
+import com.loja.model.Categoria;
 import com.loja.model.Cliente;
 import com.loja.model.ContratoAluguel;
+import com.loja.model.Fornecedor;
 import com.loja.model.Item;
 import com.loja.model.Multa;
 import com.loja.repositories.jpa.JPAUtil;
+
 import org.junit.jupiter.api.*;
 
 import java.math.BigDecimal;
@@ -32,31 +35,52 @@ class MultaPersistenciaJPATest {
         repositorio = new MultaPersistenciaJPA();
         contratoRepositorio = new ContratoPersistenciaJPA();
 
-        String identificador = UUID.randomUUID().toString()
-                .replace("-", "").toUpperCase();
+        String identificador = UUID.randomUUID()
+                .toString()
+                .replace("-", "")
+                .toUpperCase();
 
         prefixoMulta = "MT" + identificador;
         idContrato = "CT" + identificador;
 
+        Categoria categoria = JPAUtil.read(em ->
+                em.createQuery(
+                        "SELECT c FROM Categoria c",
+                        Categoria.class
+                )
+                .setMaxResults(1)
+                .getSingleResult()
+        );
+
+        Fornecedor fornecedor = JPAUtil.read(em ->
+                em.createQuery(
+                        "SELECT f FROM Fornecedor f",
+                        Fornecedor.class
+                )
+                .setMaxResults(1)
+                .getSingleResult()
+        );
+
         cliente = new Cliente(
                 "C" + identificador,
                 "João",
-                "joao@email.com",
+                "joao" + identificador + "@email.com",
                 "123"
         );
 
         item = new Item(
-                "I1",
+                "I" + identificador,
                 "Furadeira",
                 new BigDecimal("50.00"),
                 new BigDecimal("500.00"),
                 "DISPONIVEL",
-                null,
-                null
+                categoria,
+                fornecedor
         );
 
         JPAUtil.write(em -> {
             em.persist(cliente);
+            em.persist(item);
             return null;
         });
 
@@ -70,8 +94,6 @@ class MultaPersistenciaJPATest {
                 .status("ATIVO")
                 .build();
 
-        contrato.setItemId(item.getId());
-
         contratoRepositorio.salvar(contrato);
     }
 
@@ -79,10 +101,8 @@ class MultaPersistenciaJPATest {
     void tearDown() {
         JPAUtil.write(em -> {
 
-            // Remove as multas criadas para o contrato deste teste.
             em.createQuery(
-                    "DELETE FROM Multa m " +
-                    "WHERE m.contrato.id = :contratoId"
+                    "DELETE FROM Multa m WHERE m.contrato.id = :contratoId"
             )
             .setParameter("contratoId", idContrato)
             .executeUpdate();
@@ -92,6 +112,13 @@ class MultaPersistenciaJPATest {
 
             if (contratoBanco != null) {
                 em.remove(contratoBanco);
+            }
+
+            Item itemBanco =
+                    em.find(Item.class, item.getId());
+
+            if (itemBanco != null) {
+                em.remove(itemBanco);
             }
 
             Cliente clienteBanco =
@@ -128,8 +155,6 @@ class MultaPersistenciaJPATest {
         );
     }
 
-    // Salvar e buscar
-
     @Test
     @DisplayName("salvar e buscar: deve recuperar multa salva pelo id")
     void salvar_devePersistir_e_buscarDeveRecuperar() {
@@ -151,10 +176,12 @@ class MultaPersistenciaJPATest {
         assertEquals(idMulta("01"), resultado.getId());
         assertEquals("PENDENTE", resultado.getStatus());
         assertEquals("Atraso na devolução", resultado.getMotivo());
+
         assertEquals(
                 0,
                 new BigDecimal("30.00").compareTo(resultado.getValorTotal())
         );
+
         assertEquals(
                 cliente.getId(),
                 resultado.getContrato().getCliente().getId()
@@ -184,8 +211,6 @@ class MultaPersistenciaJPATest {
 
         assertNotNull(repositorio.buscar(idMulta("01")));
     }
-
-    // Listar
 
     @Test
     @DisplayName("listar: deve retornar as multas salvas")
@@ -262,8 +287,6 @@ class MultaPersistenciaJPATest {
         assertTrue(resultado.containsKey(idMulta("01")));
     }
 
-    // Atualizar
-
     @Test
     @DisplayName("atualizar: deve atualizar multa existente")
     void atualizar_deveRetornarTrue_quandoMultaExiste() {
@@ -278,7 +301,6 @@ class MultaPersistenciaJPATest {
         );
 
         repositorio.salvar(multa);
-
         multa.setStatus("QUITADA");
 
         boolean resultado = repositorio.atualizar(multa);
@@ -305,8 +327,6 @@ class MultaPersistenciaJPATest {
 
         assertFalse(repositorio.atualizar(multa));
     }
-
-    // Deletar
 
     @Test
     @DisplayName("deletar: deve remover multa existente")

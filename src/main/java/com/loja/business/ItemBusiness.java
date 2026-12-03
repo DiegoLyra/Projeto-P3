@@ -1,3 +1,4 @@
+
 package com.loja.business;
 
 import com.loja.business.interfaces.IItemBusiness;
@@ -12,91 +13,147 @@ import com.loja.repositories.interfaces.IItemRepository;
 import java.util.Map;
 
 public class ItemBusiness implements IItemBusiness {
+
     private final IItemRepository repo;
     private final ICategoriaRepository catRepo;
     private final IFornecedorRepository fornRepo;
 
-    public ItemBusiness(IItemRepository repo, ICategoriaRepository catRepo, IFornecedorRepository fornRepo){
+    public ItemBusiness(
+            IItemRepository repo,
+            ICategoriaRepository catRepo,
+            IFornecedorRepository fornRepo) {
         this.repo = repo;
         this.catRepo = catRepo;
         this.fornRepo = fornRepo;
     }
 
-    public void cadastrar(Item i){
-        if (repo.buscar(i.getId()) != null){
-            throw new ItemException("Item já cadastrado: " + i.getNome());
-        }
-        else if (catRepo.buscar(i.getCategoria().getId()) == null) {
-            throw new ItemException("Categoria não cadastrada: " + i.getCategoria().getNome());
-        }
-        else if (fornRepo.buscar(i.getFornecedor().getId()) == null){
-            throw new ItemException("Fornecedor não cadastrado: " + i.getFornecedor().getNome());
+    @Override
+    public void cadastrar(Item item) {
+        if (item == null) {
+            throw new ItemException("Item inválido!");
         }
 
-        if (i.getStatus() == null || i.getStatus().isBlank()){
-            i.setStatus("DISPONIVEL");
+        if (item.getId() == null || item.getId().isBlank()) {
+            throw new ItemException("ID do item inválido!");
         }
-        repo.salvar(i);
+
+        if (repo.buscar(item.getId()) != null) {
+            throw new ItemException("Item já cadastrado: " + item.getNome());
+        }
+
+        if (item.getCategoria() == null
+                || catRepo.buscar(item.getCategoria().getId()) == null) {
+            throw new ItemException("Categoria não cadastrada!");
+        }
+
+        if (item.getFornecedor() == null
+                || fornRepo.buscar(item.getFornecedor().getId()) == null) {
+            throw new ItemException("Fornecedor não cadastrado!");
+        }
+
+        if (item.getStatus() == null || item.getStatus().isBlank()) {
+            item.setStatus("DISPONIVEL");
+        }
+
+        repo.salvar(item);
     }
 
-    public Item buscar(String id){
+    @Override
+    public Item buscar(String id) {
+        if (id == null || id.isBlank()) {
+            throw new ItemException("ID do item inválido!");
+        }
+
         Item item = repo.buscar(id);
-        if(item == null){
+
+        if (item == null) {
             throw new ItemException("Item não encontrado: " + id);
         }
+
         return item;
     }
 
-    public Map<String, Item> listar(){
+    @Override
+    public Map<String, Item> listar() {
         return repo.listar();
     }
 
-    public Map<String, Item> listarPorStatus(String status){
+    @Override
+    public Map<String, Item> listarPorStatus(String status) {
         return repo.listar(status);
     }
 
-    public Map<String, Item> listarPorCategoria(Categoria categoria){
-        if (categoria == null){
+    @Override
+    public Map<String, Item> listarPorCategoria(Categoria categoria) {
+        if (categoria == null) {
             throw new ItemException("Categoria inválida!");
-        } else if (categoria.getNome() == null || categoria.getNome().isBlank()) {
-            throw new ItemException("Nome da categoria inválida!");
-        } else if (catRepo.buscar(categoria.getId()) == null){
-            throw new ItemException("Categoria não cadastrada: " + categoria.getNome());
         }
+
+        if (categoria.getId() == null || categoria.getId().isBlank()) {
+            throw new ItemException("ID da categoria inválido!");
+        }
+
+        if (catRepo.buscar(categoria.getId()) == null) {
+            throw new ItemException(
+                    "Categoria não cadastrada: " + categoria.getNome()
+            );
+        }
+
         return repo.listar(categoria);
     }
 
-    public Map<String, Item> listarPorFornecedor(Fornecedor fornecedor){
-        if (fornecedor == null){
+    @Override
+    public Map<String, Item> listarPorFornecedor(Fornecedor fornecedor) {
+        if (fornecedor == null) {
             throw new ItemException("Fornecedor inválido!");
-        } else if (fornecedor.getNome() == null || fornecedor.getNome().isBlank()){
-            throw new ItemException("Nome do fornecedor inválido!");
-        } else if (fornRepo.buscar(fornecedor.getId()) == null){
-            throw new ItemException("Fornecedor não cadastrado: " + fornecedor.getNome());
         }
+
+        if (fornecedor.getId() == null || fornecedor.getId().isBlank()) {
+            throw new ItemException("ID do fornecedor inválido!");
+        }
+
+        if (fornRepo.buscar(fornecedor.getId()) == null) {
+            throw new ItemException(
+                    "Fornecedor não cadastrado: " + fornecedor.getNome()
+            );
+        }
+
         return repo.listar(fornecedor);
     }
 
-    public void atualizar(Item item){
-        if (item == null){
+    @Override
+    public void atualizar(Item item) {
+        if (item == null) {
             throw new ItemException("Item inválido!");
         }
-        if (!repo.atualizar(item)){
+
+        if (item.getId() == null || item.getId().isBlank()) {
+            throw new ItemException("ID do item inválido!");
+        }
+
+        if (!repo.atualizar(item)) {
             throw new ItemException("Não foi possível atualizar!");
         }
     }
 
-    public void deletar(String id){
-        if (repo.buscar(id) == null){
+    @Override
+    public void deletar(String id) {
+        if (id == null || id.isBlank()) {
+            throw new ItemException("ID do item inválido!");
+        }
+
+        Item item = repo.buscar(id);
+
+        if (item == null) {
             throw new ItemException("Item não encontrado: " + id);
         }
-        if (repo.buscar(id).hasHistorico()){
-            throw new ItemException("O item não pode ser excluido, tem histórico");
-        }
-        repo.deletar(id);
-    }
 
-    public void salvarDados(){
-        this.repo.salvarDados();
+        if (item.hasHistorico()) {
+            throw new ItemException(
+                    "O item não pode ser excluído, tem histórico"
+            );
+        }
+
+        repo.deletar(id);
     }
 }

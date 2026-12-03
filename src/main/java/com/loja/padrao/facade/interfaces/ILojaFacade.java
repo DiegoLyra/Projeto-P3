@@ -1,3 +1,4 @@
+
 package com.loja.padrao.facade.interfaces;
 
 import com.loja.model.*;
@@ -6,13 +7,13 @@ import java.time.LocalDate;
 import java.util.Map;
 
 public interface ILojaFacade {
-    // relatorios
+
+    // Relatórios
     public String gerarRelatorioItensAlugados();
     public String gerarRelatorioFaturamento(LocalDate inicio, LocalDate fim);
-    public void resolverDependencias();
     public void salvarTudo();
 
-    // usuario
+    // Usuário
     public Cliente cadastrarCliente(String nome, String email, String senha);
     public void cadastrarCliente(Cliente cliente);
     public void cadastrarFuncionario(Funcionario funcionario);
@@ -25,14 +26,20 @@ public interface ILojaFacade {
     public void desativarUsuario(String id);
     public void encerrarSessao();
 
-    // contrato
-    public ContratoAluguel registrarAluguel(String clienteId, String itemId, LocalDate dataRetirada, LocalDate dataPrevDevolucao);
+    // Contrato
+    public ContratoAluguel registrarAluguel(
+            String clienteId,
+            String itemId,
+            LocalDate dataRetirada,
+            LocalDate dataPrevDevolucao
+    );
+
     public ContratoAluguel buscarContrato(String id);
     public ContratoAluguel processarDevolucao(String contratoId);
     public Map<String, ContratoAluguel> listarContratosAtivos();
     public Map<String, ContratoAluguel> consultarHistoricoCliente(String clienteId);
 
-    // item
+    // Item
     public void cadastrarItem(Item i);
     public Item buscarItem(String id);
     public Map<String, Item> listarItem();
@@ -43,21 +50,21 @@ public interface ILojaFacade {
     public void atualizarItem(Item item);
     public void deletarItem(String id);
 
-    // categoria
+    // Categoria
     public void cadastrarCategoria(Categoria c);
     public Categoria buscarCategoria(String id);
     public void atualizarCategoria(Categoria categoria);
     public Map<String, Categoria> listarCategoria();
     public void deletarCategoria(String id);
 
-    // fornecedor
+    // Fornecedor
     public void cadastrarFornecedor(Fornecedor f);
     public Fornecedor buscarFornecedor(String id);
     public void atualizarFornecedor(Fornecedor fornecedor);
     public Map<String, Fornecedor> listarFornecedor();
     public void deletarFornecedor(String id);
 
-    // multa
+    // Multa
     public void aplicarMulta(ContratoAluguel contrato);
     public void quitarMulta(String multaId);
     public boolean possuiMultaPendente(String clienteId);
