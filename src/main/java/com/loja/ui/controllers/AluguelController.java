@@ -52,7 +52,7 @@ public class AluguelController {
     private final ILojaFacade facade;
     private final Navigator navigator;
 
-    private final NumberFormat moeda = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
+    private final NumberFormat moeda = NumberFormat.getCurrencyInstance(Locale.of("pt", "BR"));
 
     public AluguelController(ILojaFacade facade, Navigator navigator) {
         this.facade = facade;

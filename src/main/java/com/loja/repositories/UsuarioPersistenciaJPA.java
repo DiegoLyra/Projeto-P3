@@ -5,10 +5,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.loja.exceptions.PersistenciaException;
-import com.loja.model.Administrador;
-import com.loja.model.Cliente;
-import com.loja.model.Funcionario;
 import com.loja.model.Usuario;
+import com.loja.padrao.factory.UsuarioFactory;
 import com.loja.repositories.interfaces.IUsuarioRepository;
 import com.loja.repositories.jpa.JPAUtil;
 
@@ -72,7 +70,7 @@ public class UsuarioPersistenciaJPA implements IUsuarioRepository {
 
     @Override
     public Map<String, Usuario> listar(String perfil) {
-        Class<? extends Usuario> tipo = classeDoPerfil(perfil);
+        Class<? extends Usuario> tipo = UsuarioFactory.classePara(perfil);
         if (tipo == null) {
             return new HashMap<>();
         }
@@ -125,22 +123,6 @@ public class UsuarioPersistenciaJPA implements IUsuarioRepository {
             throw new PersistenciaException("Erro ao deletar usuário: " + id, e);
         } finally {
             em.close();
-        }
-    }
-
-    private Class<? extends Usuario> classeDoPerfil(String perfil) {
-        if (perfil == null) {
-            return null;
-        }
-        switch (perfil.toUpperCase()) {
-            case "ADMINISTRADOR":
-                return Administrador.class;
-            case "FUNCIONARIO":
-                return Funcionario.class;
-            case "CLIENTE":
-                return Cliente.class;
-            default:
-                return null;
         }
     }
 

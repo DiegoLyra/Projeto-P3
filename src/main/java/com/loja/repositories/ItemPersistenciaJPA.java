@@ -211,14 +211,4 @@ public class ItemPersistenciaJPA implements IItemRepository {
             return true;
         });
     }
-
-    @Override
-    public void carregarDados() {
-        // Os dados são carregados diretamente do banco pelo JPA.
-    }
-
-    @Override
-    public void salvarDados() {
-        // As alterações são persistidas automaticamente pelo JPA.
-    }
 }
