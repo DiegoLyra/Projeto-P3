@@ -8,6 +8,4 @@ public interface IFornecedorRepository {
     public Map<String, Fornecedor> listar();
     public boolean atualizar(Fornecedor fornecedor);
     public boolean deletar(String id);
-    public void carregarDados();
-    public void salvarDados();
 }

@@ -61,16 +61,4 @@ public class ItemRepositoryFake implements IItemRepository {
     public boolean deletar(String id) {
         return itens.remove(id) != null;
     }
-
-    @Override
-    public void carregarDados() {
-        // Fake em memória usado apenas em testes: não há arquivo/fonte externa
-        // para carregar, então este método intencionalmente não faz nada.
-    }
-
-    @Override
-    public void salvarDados() {
-        // Fake em memória usado apenas em testes: não há necessidade de
-        // persistir em disco, então este método intencionalmente não faz nada.
-    }
 }

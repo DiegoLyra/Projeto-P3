@@ -16,7 +16,4 @@ public interface IItemRepository {
 
     public boolean atualizar(Item item);
     public boolean deletar(String id);
-
-    public void carregarDados();
-    public void salvarDados();
 }
