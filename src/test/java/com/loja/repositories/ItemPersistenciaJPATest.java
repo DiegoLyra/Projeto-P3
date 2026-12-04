@@ -37,23 +37,19 @@ class ItemPersistenciaJPATest {
 
         itemId = "I" + identificador;
 
-        categoria = JPAUtil.read(em ->
-                em.createQuery(
-                        "SELECT c FROM Categoria c",
-                        Categoria.class
-                )
-                .setMaxResults(1)
-                .getSingleResult()
+        categoria = new Categoria("CAT" + identificador, "Categoria de teste");
+        fornecedor = new Fornecedor(
+                "F" + identificador,
+                "Fornecedor de teste",
+                identificador + "000000000000000000000000",
+                "(81) 99999-9999"
         );
 
-        fornecedor = JPAUtil.read(em ->
-                em.createQuery(
-                        "SELECT f FROM Fornecedor f",
-                        Fornecedor.class
-                )
-                .setMaxResults(1)
-                .getSingleResult()
-        );
+        JPAUtil.write(em -> {
+            em.persist(categoria);
+            em.persist(fornecedor);
+            return null;
+        });
     }
 
     @AfterEach
@@ -61,6 +57,19 @@ class ItemPersistenciaJPATest {
         if (itemId != null) {
             repository.deletar(itemId);
         }
+
+        JPAUtil.write(em -> {
+            Categoria categoriaBanco = em.find(Categoria.class, categoria.getId());
+            Fornecedor fornecedorBanco = em.find(Fornecedor.class, fornecedor.getId());
+
+            if (categoriaBanco != null) {
+                em.remove(categoriaBanco);
+            }
+            if (fornecedorBanco != null) {
+                em.remove(fornecedorBanco);
+            }
+            return null;
+        });
     }
 
     private Item criarItem(

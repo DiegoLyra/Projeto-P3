@@ -15,6 +15,8 @@ import com.loja.business.interfaces.IMultaBusiness;
 import com.loja.business.interfaces.IUsuarioBusiness;
 import com.loja.padrao.facade.LojaFacade;
 import com.loja.padrao.facade.interfaces.ILojaFacade;
+import com.loja.padrao.strategy.PoliticaMultaPadrao;
+import com.loja.padrao.strategy.PoliticaPrecoPadrao;
 import com.loja.repositories.CategoriaPersistenciaJPA;
 import com.loja.repositories.ContratoPersistenciaJPA;
 import com.loja.repositories.FornecedorPersistenciaJPA;
@@ -49,8 +51,9 @@ public class LojaApp extends Application {
         ICategoriaBusiness categoriaBusiness = new CategoriaBusiness(categoriaRepo);
         IFornecedorBusiness fornecedorBusiness = new FornecedorBusiness(fornecedorRepo);
         IItemBusiness itemBusiness = new ItemBusiness(itemRepo, categoriaRepo, fornecedorRepo);
-        IContratoBusiness contratoBusiness = new ContratoBusiness(contratoRepo, itemBusiness, usuarioBusiness);
-        IMultaBusiness multaBusiness = new MultaBusiness(multaRepo);
+        IContratoBusiness contratoBusiness = new ContratoBusiness(
+                contratoRepo, itemBusiness, usuarioBusiness, new PoliticaPrecoPadrao());
+        IMultaBusiness multaBusiness = new MultaBusiness(multaRepo, new PoliticaMultaPadrao());
 
         return new LojaFacade(
                 usuarioBusiness,

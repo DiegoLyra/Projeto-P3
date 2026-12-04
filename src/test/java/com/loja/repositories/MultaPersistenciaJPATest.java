@@ -26,6 +26,8 @@ class MultaPersistenciaJPATest {
     private Cliente cliente;
     private ContratoAluguel contrato;
     private Item item;
+    private Categoria categoria;
+    private Fornecedor fornecedor;
 
     private String prefixoMulta;
     private String idContrato;
@@ -43,22 +45,12 @@ class MultaPersistenciaJPATest {
         prefixoMulta = "MT" + identificador;
         idContrato = "CT" + identificador;
 
-        Categoria categoria = JPAUtil.read(em ->
-                em.createQuery(
-                        "SELECT c FROM Categoria c",
-                        Categoria.class
-                )
-                .setMaxResults(1)
-                .getSingleResult()
-        );
-
-        Fornecedor fornecedor = JPAUtil.read(em ->
-                em.createQuery(
-                        "SELECT f FROM Fornecedor f",
-                        Fornecedor.class
-                )
-                .setMaxResults(1)
-                .getSingleResult()
+        categoria = new Categoria("CAT" + identificador, "Categoria de teste");
+        fornecedor = new Fornecedor(
+                "F" + identificador,
+                "Fornecedor de teste",
+                identificador + "000000000000000000000000",
+                "(81) 99999-9999"
         );
 
         cliente = new Cliente(
@@ -79,6 +71,8 @@ class MultaPersistenciaJPATest {
         );
 
         JPAUtil.write(em -> {
+            em.persist(categoria);
+            em.persist(fornecedor);
             em.persist(cliente);
             em.persist(item);
             return null;
@@ -99,6 +93,10 @@ class MultaPersistenciaJPATest {
 
     @AfterEach
     void tearDown() {
+        if (idContrato == null) {
+            return;
+        }
+
         JPAUtil.write(em -> {
 
             em.createQuery(
@@ -114,18 +112,26 @@ class MultaPersistenciaJPATest {
                 em.remove(contratoBanco);
             }
 
-            Item itemBanco =
-                    em.find(Item.class, item.getId());
+            Item itemBanco = item == null ? null : em.find(Item.class, item.getId());
 
             if (itemBanco != null) {
                 em.remove(itemBanco);
             }
 
-            Cliente clienteBanco =
-                    em.find(Cliente.class, cliente.getId());
+            Cliente clienteBanco = cliente == null ? null : em.find(Cliente.class, cliente.getId());
 
             if (clienteBanco != null) {
                 em.remove(clienteBanco);
+            }
+
+            Categoria categoriaBanco = categoria == null ? null : em.find(Categoria.class, categoria.getId());
+            Fornecedor fornecedorBanco = fornecedor == null ? null : em.find(Fornecedor.class, fornecedor.getId());
+
+            if (categoriaBanco != null) {
+                em.remove(categoriaBanco);
+            }
+            if (fornecedorBanco != null) {
+                em.remove(fornecedorBanco);
             }
 
             return null;

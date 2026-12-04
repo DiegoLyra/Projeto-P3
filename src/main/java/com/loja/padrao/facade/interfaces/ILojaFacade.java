@@ -3,6 +3,7 @@ package com.loja.padrao.facade.interfaces;
 
 import com.loja.model.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
@@ -33,6 +34,8 @@ public interface ILojaFacade {
             LocalDate dataRetirada,
             LocalDate dataPrevDevolucao
     );
+
+    public BigDecimal calcularValorAluguel(String itemId, LocalDate retirada, LocalDate devolucao);
 
     public ContratoAluguel buscarContrato(String id);
     public ContratoAluguel processarDevolucao(String contratoId);

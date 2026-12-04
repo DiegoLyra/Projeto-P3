@@ -1,1 +1,2 @@
-INSERT INTO categorias VALUES('CAT001',0,'TELEVISAO');
+INSERT INTO categorias (id, historico, nome) VALUES ('CAT001', 0, 'TELEVISAO')
+ON CONFLICT(id) DO NOTHING;

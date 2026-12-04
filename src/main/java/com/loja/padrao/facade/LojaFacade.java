@@ -371,6 +371,11 @@ public class LojaFacade implements ILojaFacade {
     }
 
     @Override
+    public BigDecimal calcularValorAluguel(String itemId, LocalDate retirada, LocalDate devolucao) {
+        return contratoBusiness.calcularValor(itemId, retirada, devolucao);
+    }
+
+    @Override
     public ContratoAluguel buscarContrato(String id) {
 
         if (id == null || id.trim().isEmpty()) {

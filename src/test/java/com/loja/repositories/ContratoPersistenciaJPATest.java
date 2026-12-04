@@ -2,7 +2,9 @@
 package com.loja.repositories;
 
 import com.loja.model.Cliente;
+import com.loja.model.Categoria;
 import com.loja.model.ContratoAluguel;
+import com.loja.model.Fornecedor;
 import com.loja.model.Item;
 import com.loja.repositories.jpa.JPAUtil;
 import org.junit.jupiter.api.*;
@@ -21,6 +23,8 @@ class ContratoPersistenciaJPATest {
     private Cliente cliente;
     private Cliente outroCliente;
     private Item item;
+    private Categoria categoria;
+    private Fornecedor fornecedor;
 
     private LocalDate dataRetirada;
     private LocalDate dataPrevDevolucao;
@@ -50,14 +54,22 @@ class ContratoPersistenciaJPATest {
                 "456"
         );
 
+        categoria = new Categoria("CAT" + identificador, "Categoria de teste");
+        fornecedor = new Fornecedor(
+                "F" + identificador,
+                "Fornecedor de teste",
+                identificador + "000000000000000000000000",
+                "(81) 99999-9999"
+        );
+
         item = new Item(
                 "I1" + identificador,
                 "Furadeira",
                 new BigDecimal("50.00"),
                 new BigDecimal("500.00"),
                 "DISPONIVEL",
-                null,
-                null
+                categoria,
+                fornecedor
         );
 
         dataRetirada = LocalDate.of(2025, 1, 10);
@@ -66,6 +78,8 @@ class ContratoPersistenciaJPATest {
         JPAUtil.write(em -> {
             em.persist(cliente);
             em.persist(outroCliente);
+            em.persist(categoria);
+            em.persist(fornecedor);
             em.persist(item);
             return null;
         });
@@ -101,6 +115,16 @@ class ContratoPersistenciaJPATest {
 
             if (outroClienteBanco != null) {
                 em.remove(outroClienteBanco);
+            }
+
+            Categoria categoriaBanco = em.find(Categoria.class, categoria.getId());
+            Fornecedor fornecedorBanco = em.find(Fornecedor.class, fornecedor.getId());
+
+            if (categoriaBanco != null) {
+                em.remove(categoriaBanco);
+            }
+            if (fornecedorBanco != null) {
+                em.remove(fornecedorBanco);
             }
 
             return null;

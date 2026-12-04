@@ -451,7 +451,7 @@ public class MenuClienteController {
         }
 
         long dias = ChronoUnit.DAYS.between(dtInicio, dtFim);
-        BigDecimal total = item.getTaxaDiaria().multiply(BigDecimal.valueOf(dias));
+        BigDecimal total = facade.calcularValorAluguel(item.getId(), dtInicio, dtFim);
 
         lblDiarias.setText("Duração: " + dias + " dia(s)");
         lblValorTotal.setText("Valor Total Previsto: " + formatarMoeda(total));
