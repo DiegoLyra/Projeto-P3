@@ -7,6 +7,8 @@ import com.loja.exceptions.ContratoException;
 import com.loja.model.Cliente;
 import com.loja.model.ContratoAluguel;
 import com.loja.model.Item;
+import com.loja.padrao.strategy.IPoliticaPreco;
+import com.loja.padrao.strategy.PoliticaPrecoPadrao;
 import com.loja.repositories.interfaces.IContratoRepository;
 
 import java.math.BigDecimal;
@@ -23,11 +25,18 @@ public class ContratoBusiness implements IContratoBusiness {
     private final IContratoRepository repo;
     private final IItemBusiness itemBusiness;
     private final IUsuarioBusiness usuarioBusiness;
+    private final IPoliticaPreco politicaPreco;
 
     public ContratoBusiness(IContratoRepository repo, IItemBusiness itemBusiness, IUsuarioBusiness usuarioBusiness) {
+        this(repo, itemBusiness, usuarioBusiness, new PoliticaPrecoPadrao());
+    }
+
+    public ContratoBusiness(IContratoRepository repo, IItemBusiness itemBusiness,
+                            IUsuarioBusiness usuarioBusiness, IPoliticaPreco politicaPreco) {
         this.repo = repo;
         this.itemBusiness = itemBusiness;
         this.usuarioBusiness = usuarioBusiness;
+        this.politicaPreco = politicaPreco;
     }
 
     @Override
@@ -48,8 +57,7 @@ public class ContratoBusiness implements IContratoBusiness {
             throw new ContratoException("Item indisponível para aluguel. Status atual: " + item.getStatus());
         }
 
-        long dias = java.time.temporal.ChronoUnit.DAYS.between(dataRetirada, dataPrevDevolucao);
-        BigDecimal valorTotal = item.getTaxaDiaria().multiply(BigDecimal.valueOf(dias));
+        BigDecimal valorTotal = calcularValor(item, dataRetirada, dataPrevDevolucao);
 
         ContratoAluguel contrato = new ContratoAluguel.Builder()
                 .id(UUID.randomUUID().toString())
@@ -69,6 +77,20 @@ public class ContratoBusiness implements IContratoBusiness {
 
         repo.salvar(contrato);
         return contrato;
+    }
+
+    @Override
+    public BigDecimal calcularValor(String itemId, LocalDate retirada, LocalDate devolucao) {
+        Item item = itemBusiness.buscar(itemId);
+        if (item == null) {
+            throw new ContratoException("Item não encontrado.");
+        }
+        return calcularValor(item, retirada, devolucao);
+    }
+
+    private BigDecimal calcularValor(Item item, LocalDate retirada, LocalDate devolucao) {
+        long dias = java.time.temporal.ChronoUnit.DAYS.between(retirada, devolucao);
+        return politicaPreco.calcular(item.getTaxaDiaria(), dias);
     }
 
     @Override

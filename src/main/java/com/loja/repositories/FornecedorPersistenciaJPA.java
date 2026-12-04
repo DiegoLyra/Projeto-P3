@@ -102,12 +102,4 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
         });
     }
 
-
-    @Override
-    public void carregarDados() {
-    }
-
-    @Override
-    public void salvarDados() {  
-    }
 }

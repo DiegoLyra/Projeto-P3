@@ -12,17 +12,23 @@ import com.loja.business.interfaces.IMultaBusiness;
 import com.loja.exceptions.MultaException;
 import com.loja.model.ContratoAluguel;
 import com.loja.model.Multa;
+import com.loja.padrao.strategy.IPoliticaMulta;
+import com.loja.padrao.strategy.PoliticaMultaPadrao;
+import com.loja.padrao.strategy.TaxasMulta;
 import com.loja.repositories.interfaces.IMultaRepository;
 
 public class MultaBusiness implements IMultaBusiness {
 
     private final IMultaRepository multaRepository;
-
-    private static final BigDecimal VALOR_FIXO_PENALIDADE = new BigDecimal("20.00");
-    private static final BigDecimal VALOR_TAXA_DIARIA = new BigDecimal("5.50");
+    private final IPoliticaMulta politica;
 
     public MultaBusiness(IMultaRepository multaRepository) {
+        this(multaRepository, new PoliticaMultaPadrao());
+    }
+
+    public MultaBusiness(IMultaRepository multaRepository, IPoliticaMulta politica) {
         this.multaRepository = multaRepository;
+        this.politica = politica;
     }
 
     @Override
@@ -39,23 +45,25 @@ public class MultaBusiness implements IMultaBusiness {
             throw new MultaException("A data efetiva de devolução não foi informada.");
         }
 
-        BigDecimal valorAtraso = calcularAtraso(contrato);
-
-        if (valorAtraso.compareTo(BigDecimal.ZERO) <= 0) {
+        long diasAtraso = diasDeAtraso(contrato);
+        if (diasAtraso <= 0) {
             throw new MultaException("Este contrato não possui dias de atraso para aplicação da multa.");
         }
 
-        long diasAtraso = ChronoUnit.DAYS.between(
-                contrato.getDataPrevDevolucao(),
-                contrato.getDataEfetivaDevolucao()
+        TaxasMulta taxas = politica.calcular(contrato, diasAtraso);
+        BigDecimal valorAtraso = taxas.fixo().add(
+                taxas.diario().multiply(BigDecimal.valueOf(diasAtraso))
         );
+        if (valorAtraso.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new MultaException("Este contrato não possui dias de atraso para aplicação da multa.");
+        }
 
         Multa novaMulta = new Multa(
                 null,
                 contrato,
                 "Atraso na devolução do item",
-                VALOR_FIXO_PENALIDADE,
-                VALOR_TAXA_DIARIA,
+                taxas.fixo(),
+                taxas.diario(),
                 (int) diasAtraso,
                 "PENDENTE"
         );
@@ -105,24 +113,21 @@ public class MultaBusiness implements IMultaBusiness {
             return BigDecimal.ZERO;
         }
 
-        LocalDate dataFinalCalculo = contrato.getDataEfetivaDevolucao() != null
-                ? contrato.getDataEfetivaDevolucao()
-                : LocalDate.now(ZoneId.systemDefault());
-
-        long diasAtraso = ChronoUnit.DAYS.between(
-                contrato.getDataPrevDevolucao(),
-                dataFinalCalculo
-        );
+        long diasAtraso = diasDeAtraso(contrato);
 
         if (diasAtraso <= 0) {
             return BigDecimal.ZERO;
         }
 
-        BigDecimal totalDiario = VALOR_TAXA_DIARIA.multiply(
-                BigDecimal.valueOf(diasAtraso)
-        );
+        TaxasMulta taxas = politica.calcular(contrato, diasAtraso);
+        return taxas.fixo().add(taxas.diario().multiply(BigDecimal.valueOf(diasAtraso)));
+    }
 
-        return VALOR_FIXO_PENALIDADE.add(totalDiario);
+    private long diasDeAtraso(ContratoAluguel contrato) {
+        LocalDate fim = contrato.getDataEfetivaDevolucao() != null
+                ? contrato.getDataEfetivaDevolucao()
+                : LocalDate.now(ZoneId.systemDefault());
+        return ChronoUnit.DAYS.between(contrato.getDataPrevDevolucao(), fim);
     }
 
     @Override

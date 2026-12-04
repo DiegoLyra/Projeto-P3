@@ -2,12 +2,15 @@ package com.loja.business.interfaces;
 
 import com.loja.model.ContratoAluguel;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
 public interface IContratoBusiness {
 
     ContratoAluguel registrarAluguel(String clienteId, String itemId, LocalDate dataRetirada, LocalDate dataPrevDevolucao);
+
+    BigDecimal calcularValor(String itemId, LocalDate retirada, LocalDate devolucao);
 
     ContratoAluguel buscar(String id);
 
