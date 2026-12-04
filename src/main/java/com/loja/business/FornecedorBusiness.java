@@ -1,81 +1,123 @@
+
 package com.loja.business;
 
 import com.loja.business.interfaces.IFornecedorBusiness;
 import com.loja.exceptions.FornecedorException;
 import com.loja.model.Fornecedor;
 import com.loja.repositories.interfaces.IFornecedorRepository;
+
 import java.util.Map;
 
 public class FornecedorBusiness implements IFornecedorBusiness {
-    IFornecedorRepository repo;
 
-    public FornecedorBusiness(IFornecedorRepository repo){
+    private final IFornecedorRepository repo;
+
+    public FornecedorBusiness(IFornecedorRepository repo) {
         this.repo = repo;
     }
 
+    @Override
     public Map<String, Fornecedor> listar() {
         return repo.listar();
     }
 
-    public void cadastrar(Fornecedor f){
-        if (f == null){ // se o objeto foi preenchido
-            throw new FornecedorException("Não foi possivel cadastrar o objeto fornecedor!");
-        } else if (repo.buscar(f.getId()) != null) { // se ja existe com o id
-            throw new FornecedorException("Já existe outro fornecedor com esse ID: " + repo.buscar(f.getId()).getNome());
-        } else if (f.getNome() == null || f.getNome().isBlank()) { // se o nome tá ok
-            throw new FornecedorException("Não foi possível cadastrar o fornecedor: Falha no nome");
-        } else if (f.getId() == null || f.getId().isBlank()) { // se o id tá ok
-            throw new FornecedorException("Não foi possível cadastrar o fornecedor: Falha no ID");
+    @Override
+    public void cadastrar(Fornecedor fornecedor) {
+        if (fornecedor == null) {
+            throw new FornecedorException(
+                    "Não foi possivel cadastrar o objeto fornecedor!"
+            );
+        }
+
+        if (fornecedor.getId() == null || fornecedor.getId().isBlank()) {
+            throw new FornecedorException(
+                    "Não foi possível cadastrar o fornecedor: Falha no ID"
+            );
+        }
+
+        if (fornecedor.getNome() == null || fornecedor.getNome().isBlank()) {
+            throw new FornecedorException(
+                    "Não foi possível cadastrar o fornecedor: Falha no nome"
+            );
+        }
+
+        Fornecedor fornecedorExistente = repo.buscar(fornecedor.getId());
+
+        if (fornecedorExistente != null) {
+            throw new FornecedorException(
+                    "Já existe outro fornecedor com esse ID: "
+                    + fornecedorExistente.getNome()
+            );
         }
 
         boolean nomeExiste = repo.listar()
                 .values()
                 .stream()
-                .anyMatch(fornecedor -> fornecedor.getNome().equalsIgnoreCase(f.getNome()));
+                .anyMatch(f -> f.getNome().equalsIgnoreCase(fornecedor.getNome()));
 
-        if (nomeExiste) { // se já existe com o nome
-            throw new FornecedorException("Já existe um fornecedor com o nome: " + f.getNome());
+        if (nomeExiste) {
+            throw new FornecedorException(
+                    "Já existe um fornecedor com o nome: " + fornecedor.getNome()
+            );
         }
 
-        repo.salvar(f);
+        repo.salvar(fornecedor);
     }
 
-    public Fornecedor buscar(String id){
-        if (id == null){
+    @Override
+    public Fornecedor buscar(String id) {
+        if (id == null || id.isBlank()) {
             throw new FornecedorException("Id do fornecedor inválido");
         }
 
         Fornecedor fornecedor = repo.buscar(id);
-        if (fornecedor == null){
+
+        if (fornecedor == null) {
             throw new FornecedorException("Fornecedor não encontrado!");
         }
 
         return fornecedor;
     }
 
-    public void atualizar(Fornecedor fornecedor){
-        if (fornecedor == null){
+    @Override
+    public void atualizar(Fornecedor fornecedor) {
+        if (fornecedor == null) {
             throw new FornecedorException("Fornecedor inválido!");
-        } else if (fornecedor.getNome() == null || fornecedor.getNome().isBlank()){
+        }
+
+        if (fornecedor.getId() == null || fornecedor.getId().isBlank()) {
+            throw new FornecedorException("Id do fornecedor inválido!");
+        }
+
+        if (fornecedor.getNome() == null || fornecedor.getNome().isBlank()) {
             throw new FornecedorException("Nome do fornecedor inválido!");
         }
-        if (!repo.atualizar(fornecedor)){
+
+        if (!repo.atualizar(fornecedor)) {
             throw new FornecedorException("Não foi possível atualizar!");
         }
     }
 
-    public void deletar(String id){
-        if (repo.buscar(id) == null || id.isBlank()){
-            throw new FornecedorException("Fornecedor não encontrado: " + id);
-        } else if (repo.buscar(id).hasHistorico()){
-            throw new FornecedorException("O fornecedor não pode ser excluído, tem histórico");
-        } else if (repo.listar().values().stream().noneMatch(forn -> forn.getId().equals(id))){
-            throw new FornecedorException("Não existe um fornecedor com esse id");
+    @Override
+    public void deletar(String id) {
+        if (id == null || id.isBlank()) {
+            throw new FornecedorException("Id do fornecedor inválido!");
         }
-        repo.deletar(id);
-    }
 
-    public void salvarDados(){
-        this.repo.salvarDados();
+        Fornecedor fornecedor = repo.buscar(id);
+
+        if (fornecedor == null) {
+            throw new FornecedorException(
+                    "Fornecedor não encontrado: " + id
+            );
+        }
+
+        if (fornecedor.hasHistorico()) {
+            throw new FornecedorException(
+                    "O fornecedor não pode ser excluído, tem histórico"
+            );
+        }
+
+        repo.deletar(id);
     }
 }

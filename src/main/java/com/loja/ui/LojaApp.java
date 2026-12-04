@@ -1,13 +1,37 @@
+
 package com.loja.ui;
 
-import com.loja.business.*;
-import com.loja.business.interfaces.*;
-import com.loja.database.Conexao;
+import com.loja.business.CategoriaBusiness;
+import com.loja.business.ContratoBusiness;
+import com.loja.business.FornecedorBusiness;
+import com.loja.business.ItemBusiness;
+import com.loja.business.MultaBusiness;
+import com.loja.business.UsuarioBusiness;
+import com.loja.business.interfaces.ICategoriaBusiness;
+import com.loja.business.interfaces.IContratoBusiness;
+import com.loja.business.interfaces.IFornecedorBusiness;
+import com.loja.business.interfaces.IItemBusiness;
+import com.loja.business.interfaces.IMultaBusiness;
+import com.loja.business.interfaces.IUsuarioBusiness;
 import com.loja.padrao.facade.LojaFacade;
 import com.loja.padrao.facade.interfaces.ILojaFacade;
-import com.loja.repositories.*;
-import com.loja.repositories.interfaces.*;
+import com.loja.padrao.strategy.PoliticaMultaPadrao;
+import com.loja.padrao.strategy.PoliticaPrecoPadrao;
+import com.loja.repositories.CategoriaPersistenciaJPA;
+import com.loja.repositories.ContratoPersistenciaJPA;
+import com.loja.repositories.FornecedorPersistenciaJPA;
+import com.loja.repositories.ItemPersistenciaJPA;
+import com.loja.repositories.MultaPersistenciaJPA;
+import com.loja.repositories.UsuarioPersistenciaJPA;
+import com.loja.repositories.interfaces.ICategoriaRepository;
+import com.loja.repositories.interfaces.IContratoRepository;
+import com.loja.repositories.interfaces.IFornecedorRepository;
+import com.loja.repositories.interfaces.IItemRepository;
+import com.loja.repositories.interfaces.IMultaRepository;
+import com.loja.repositories.interfaces.IUsuarioRepository;
+import com.loja.repositories.jpa.JPAUtil;
 import com.loja.ui.navigation.Navigator;
+
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -15,28 +39,30 @@ public class LojaApp extends Application {
 
     private ILojaFacade facade;
 
-    @Override
-    public void init() {
-        Conexao.getConexao();
-    }
-
     public static ILojaFacade montarFacade() {
-        IUsuarioRepository usuarioRepo = new UsuarioPersistenciaCSV("dados/usuarios.csv");
-        IItemRepository itemRepo = new ItemPersistenciaCSV("dados/itens.csv");
+        IUsuarioRepository usuarioRepo = new UsuarioPersistenciaJPA();
+        IItemRepository itemRepo = new ItemPersistenciaJPA();
         ICategoriaRepository categoriaRepo = new CategoriaPersistenciaJPA();
-        IFornecedorRepository fornecedorRepo = new FornecedorPersistenciaCSV("dados/fornecedores.csv");
-        IContratoRepository contratoRepo = new ContratoPersistenciaCSV("dados/contratos.csv");
-        IMultaRepository multaRepo = new MultaPersistenciaCSV("dados/multas.csv");
+        IFornecedorRepository fornecedorRepo = new FornecedorPersistenciaJPA();
+        IContratoRepository contratoRepo = new ContratoPersistenciaJPA();
+        IMultaRepository multaRepo = new MultaPersistenciaJPA();
 
         IUsuarioBusiness usuarioBusiness = new UsuarioBusiness(usuarioRepo);
         ICategoriaBusiness categoriaBusiness = new CategoriaBusiness(categoriaRepo);
         IFornecedorBusiness fornecedorBusiness = new FornecedorBusiness(fornecedorRepo);
         IItemBusiness itemBusiness = new ItemBusiness(itemRepo, categoriaRepo, fornecedorRepo);
-        IContratoBusiness contratoBusiness = new ContratoBusiness(contratoRepo, itemBusiness, usuarioBusiness);
-        IMultaBusiness multaBusiness = new MultaBusiness(multaRepo);
+        IContratoBusiness contratoBusiness = new ContratoBusiness(
+                contratoRepo, itemBusiness, usuarioBusiness, new PoliticaPrecoPadrao());
+        IMultaBusiness multaBusiness = new MultaBusiness(multaRepo, new PoliticaMultaPadrao());
 
-        return new LojaFacade(usuarioBusiness, itemBusiness, categoriaBusiness,
-                fornecedorBusiness, contratoBusiness, multaBusiness);
+        return new LojaFacade(
+                usuarioBusiness,
+                itemBusiness,
+                categoriaBusiness,
+                fornecedorBusiness,
+                contratoBusiness,
+                multaBusiness
+        );
     }
 
     @Override
@@ -52,6 +78,6 @@ public class LojaApp extends Application {
         if (facade != null) {
             facade.salvarTudo();
         }
-        Conexao.fecharConexao();
+        JPAUtil.close();
     }
 }

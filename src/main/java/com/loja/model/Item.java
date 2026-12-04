@@ -1,18 +1,50 @@
+
 package com.loja.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 
+@Entity
+@Table(name = "itens")
 public class Item {
+
+    @Id
     private String id;
+
+    @Column(nullable = false)
     private String nome;
+
+    @Column(name = "taxa_diaria", nullable = false, precision = 10, scale = 2)
     private BigDecimal taxaDiaria;
+
+    @Column(name = "valor_reposicao", nullable = false, precision = 10, scale = 2)
     private BigDecimal valorReposicao;
+
+    @Column(nullable = false)
     private String status;
+
+    @ManyToOne
+    @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
+
+    @ManyToOne
+    @JoinColumn(name = "fornecedor_id", nullable = false)
     private Fornecedor fornecedor;
+
+    @Column(name = "historico")
     private boolean historico;
 
-    public Item(String id, String nome, BigDecimal taxaDiaria, BigDecimal valorReposicao, String status, Categoria categoria, Fornecedor fornecedor) {
+    public Item() {}
+
+    public Item(String id, String nome, BigDecimal taxaDiaria,
+                BigDecimal valorReposicao, String status,
+                Categoria categoria, Fornecedor fornecedor) {
         this.id = id;
         this.nome = nome;
         this.taxaDiaria = taxaDiaria;
@@ -23,7 +55,7 @@ public class Item {
         this.historico = false;
     }
 
-    public Item() {}
+    // Getters e setters
 
     public String getId() {
         return id;
@@ -54,7 +86,7 @@ public class Item {
     }
 
     public boolean hasHistorico() {
-        return this.historico;
+        return historico;
     }
 
     public void setId(String id) {

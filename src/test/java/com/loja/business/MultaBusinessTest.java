@@ -4,6 +4,8 @@ import com.loja.model.Cliente;
 import com.loja.model.ContratoAluguel;
 import com.loja.model.Item;
 import com.loja.model.Multa;
+import com.loja.padrao.strategy.IPoliticaMulta;
+import com.loja.padrao.strategy.TaxasMulta;
 import com.loja.repositories.MultaRepositoryFake;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -147,5 +149,21 @@ class MultaBusinessTest {
 
         assertTrue(resultado.compareTo(BigDecimal.ZERO) > 0);
 }
+
+    @Test
+    @DisplayName("calcularAtraso: deve usar a política injetada")
+    void calcularAtraso_deveUsarPoliticaInjetada() {
+        IPoliticaMulta fixa = (contrato, dias) ->
+                new TaxasMulta(new BigDecimal("10.00"), new BigDecimal("1.00"));
+        MultaBusiness custom = new MultaBusiness(repositorio, fixa);
+
+        assertEquals(0, new BigDecimal("15.00").compareTo(custom.calcularAtraso(contratoComAtraso)));
+    }
+
+    @Test
+    @DisplayName("calcularAtraso: deve manter as taxas da política padrão")
+    void calcularAtraso_deveManterTaxasPadrao() {
+        assertEquals(0, new BigDecimal("47.50").compareTo(business.calcularAtraso(contratoComAtraso)));
+    }
 
 }

@@ -83,6 +83,22 @@ class ContratoBusinessTest {
     }
 
     @Test
+    @DisplayName("registrarAluguel: deve usar a política de preço injetada")
+    void registrarAluguel_deveUsarPoliticaPrecoInjetada() {
+        ContratoBusiness custom = new ContratoBusiness(
+                contratoRepo,
+                new ItemBusiness(itemRepo, categoriaRepo, fornecedorRepo),
+                new UsuarioBusiness(usuarioRepo),
+                (taxaDiaria, dias) -> new BigDecimal("123.45")
+        );
+
+        ContratoAluguel contrato = custom.registrarAluguel(
+                "C1", "I1", LocalDate.now(), LocalDate.now().plusDays(5));
+
+        assertEquals(0, new BigDecimal("123.45").compareTo(contrato.getValorTotal()));
+    }
+
+    @Test
     @DisplayName("registrarAluguel: deve marcar item como ALUGADO após registrar")
     void registrarAluguel_deveMudarStatusItem_paraAlugado() {
         LocalDate retirada = LocalDate.now();

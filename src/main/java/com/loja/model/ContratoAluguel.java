@@ -1,18 +1,43 @@
+
 package com.loja.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "contratos_aluguel")
 public class ContratoAluguel {
+
+    @Id
+    @Column(name = "id")
     private String id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cliente_id", nullable = false)
     private Cliente cliente;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "item_id", nullable = false)
     private Item item;
+
     private LocalDate dataRetirada;
+
     private LocalDate dataPrevDevolucao;
+
     private LocalDate dataEfetivaDevolucao;
+
+    @Column(precision = 10, scale = 2)
     private BigDecimal valorTotal;
+
     private String status;
+
     private Boolean historico;
+
+    public ContratoAluguel() {
+        // Construtor vazio exigido pelo JPA.
+    }
 
     private ContratoAluguel(Builder builder) {
         this.id = builder.id;
@@ -26,12 +51,9 @@ public class ContratoAluguel {
         this.historico = false;
     }
 
-    public ContratoAluguel(){
-        //construtor vazio (casca para MultaPersistencia)
-    }
+    // Getters
 
-    //getters:
-    public String getId(){
+    public String getId() {
         return id;
     }
 
@@ -67,7 +89,8 @@ public class ContratoAluguel {
         return historico;
     }
 
-    //setters:
+    // Setters
+
     public void setId(String id) {
         this.id = id;
     }
@@ -104,7 +127,10 @@ public class ContratoAluguel {
         this.historico = historico;
     }
 
+    // Builder
+
     public static class Builder {
+
         private String id;
         private Cliente cliente;
         private Item item;

@@ -24,6 +24,7 @@ import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Map;
 
@@ -52,7 +53,7 @@ public class AluguelController {
     private final ILojaFacade facade;
     private final Navigator navigator;
 
-    private final NumberFormat moeda = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
+    private final NumberFormat moeda = NumberFormat.getCurrencyInstance(Locale.of("pt", "BR"));
 
     public AluguelController(ILojaFacade facade, Navigator navigator) {
         this.facade = facade;
@@ -178,7 +179,7 @@ public class AluguelController {
 
         double diaria = 0;
         long dias = 0;
-        double total = 0;
+        BigDecimal total = BigDecimal.ZERO;
 
         if (item != null) {
             diaria = Double.parseDouble(String.valueOf(item.getTaxaDiaria()));
@@ -186,7 +187,9 @@ public class AluguelController {
 
         if (retirada != null && devolucao != null && devolucao.isAfter(retirada)) {
             dias = ChronoUnit.DAYS.between(retirada, devolucao);
-            total = diaria * dias;
+            if (item != null) {
+                total = facade.calcularValorAluguel(item.getId(), retirada, devolucao);
+            }
         }
 
         valorDiariaLabel.setText(moeda.format(diaria));

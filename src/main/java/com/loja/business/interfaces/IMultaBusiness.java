@@ -26,5 +26,5 @@ public interface IMultaBusiness {
 
     void deletarMulta(String id);
 
-    void salvarDados();
+
 }

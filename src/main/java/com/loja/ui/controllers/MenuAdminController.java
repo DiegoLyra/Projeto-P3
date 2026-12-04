@@ -18,6 +18,7 @@ import com.loja.model.Funcionario;
 import com.loja.model.Item;
 import com.loja.model.Usuario;
 import com.loja.padrao.facade.interfaces.ILojaFacade;
+import com.loja.padrao.factory.UsuarioFactory;
 import com.loja.ui.components.Banner;
 import com.loja.ui.components.EmptyState;
 import com.loja.ui.components.FormField;
@@ -564,14 +565,17 @@ public class MenuAdminController {
         try {
             if (edicao) {
                 Usuario atual = facade.buscarUsuario(formUsuario.idEditando);
-                Usuario novo = copiaComNovosDados(atual, nome, login, senha, cargo);
+                Usuario novo = UsuarioFactory.copiar(atual, nome, login, senha, cargo);
                 facade.atualizarUsuario(atual.getId(), novo);
-            } else if (PERFIL_FUNCIONARIO.equals(cbUsuarioPerfil.getValue())) {
-                facade.cadastrarFuncionario(new Funcionario(null, nome, login, senha, cargo));
-            } else if (PERFIL_ADMINISTRADOR.equals(cbUsuarioPerfil.getValue())) {
-                facade.cadastrarAdm(new Administrador(null, nome, login, senha));
             } else {
-                facade.cadastrarCliente(nome, login, senha);
+                Usuario novo = UsuarioFactory.criar(cbUsuarioPerfil.getValue(), null, nome, login, senha, cargo);
+                if (novo instanceof Funcionario f) {
+                    facade.cadastrarFuncionario(f);
+                } else if (novo instanceof Administrador a) {
+                    facade.cadastrarAdm(a);
+                } else {
+                    facade.cadastrarCliente((Cliente) novo);
+                }
             }
             usuarios.setAll(facade.listarUsuario().values());
             limparUsuario();
@@ -585,20 +589,6 @@ public class MenuAdminController {
     public void cancelarUsuario() {
         limparUsuario();
         formUsuario.limparAviso();
-    }
-
-    private Usuario copiaComNovosDados(Usuario atual, String nome, String login, String senha, String cargo) {
-        String id = atual.getId();
-        Usuario copia;
-        if (atual instanceof Funcionario) {
-            copia = new Funcionario(id, nome, login, senha, cargo);
-        } else if (atual instanceof Administrador a) {
-            copia = new Administrador(id, nome, login, senha, a.getNivelAcesso(), a.getDepartamento());
-        } else {
-            copia = new Cliente(id, nome, login, senha);
-        }
-        copia.setAtivo(atual.isAtivo());
-        return copia;
     }
 
     private void limparUsuario() {
