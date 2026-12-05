@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -65,12 +65,9 @@ class UsuarioPersistenciaJPATest {
         repo.salvar(new Cliente("USR001", "João", "joao@email.com", "123"));
         Cliente duplicado = new Cliente("USR001", "Outro", "outro@email.com", "456");
 
-        try {
-            repo.salvar(duplicado);
-            fail("Deveria lançar PersistenciaException para id duplicado");
-        } catch (PersistenciaException e) {
-            assertEquals("João", repo.buscar("USR001").getNome());
-        }
+        assertThrows(PersistenciaException.class, () -> repo.salvar(duplicado));
+        assertEquals("João", repo.buscar("USR0001").getNome());
+
     }
 
     @Test

@@ -95,7 +95,7 @@ public class UsuarioPersistenciaJPA implements IUsuarioRepository {
                 return false;
             }
             em.getTransaction().begin();
-            em.merge(usuario);
+            usuario = em.merge(usuario);
             em.getTransaction().commit();
             return true;
         } catch (PersistenceException e) {
