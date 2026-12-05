@@ -16,7 +16,7 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     public void salvar(Fornecedor fornecedor) {
         JPAUtil.write(em -> {
             fornecedor.setId(fornecedor.getId().toUpperCase());
-            em.merge(fornecedor);
+            em.persist(fornecedor);
             return null;
         });
     }

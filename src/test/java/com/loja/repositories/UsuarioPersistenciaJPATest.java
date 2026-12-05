@@ -66,7 +66,7 @@ class UsuarioPersistenciaJPATest {
         Cliente duplicado = new Cliente("USR001", "Outro", "outro@email.com", "456");
 
         assertThrows(PersistenciaException.class, () -> repo.salvar(duplicado));
-        assertEquals("João", repo.buscar("USR0001").getNome());
+        assertEquals("João", repo.buscar("USR001").getNome());
 
     }
 
