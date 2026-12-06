@@ -12,11 +12,14 @@ import com.loja.repositories.jpa.JPAUtil;
 
 public class FornecedorPersistenciaJPA implements IFornecedorRepository {
 
+    private static final String CONSULTA_FORNECEDOR_POR_ID =
+        "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id";
+
     @Override
     public void salvar(Fornecedor fornecedor) {
         JPAUtil.write(em -> {
             fornecedor.setId(fornecedor.getId().toUpperCase());
-            em.persist(fornecedor);
+            em.merge(fornecedor);
             return null;
         });
     }
@@ -25,7 +28,7 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     public Fornecedor buscar(String id) {
         return JPAUtil.read(em ->
             em.createQuery(
-                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                CONSULTA_FORNECEDOR_POR_ID,
                 Fornecedor.class
             )
             .setParameter("id", id.toUpperCase())
@@ -60,7 +63,7 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     public boolean atualizar(Fornecedor fornecedor) {
         return JPAUtil.write(em -> {
             Fornecedor existente = em.createQuery(
-                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                CONSULTA_FORNECEDOR_POR_ID,
                 Fornecedor.class
             )
             .setParameter("id", fornecedor.getId().toUpperCase())
@@ -85,7 +88,7 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     public boolean deletar(String id) {
         return JPAUtil.write(em -> {
             Fornecedor fornecedor = em.createQuery(
-                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                CONSULTA_FORNECEDOR_POR_ID,
                 Fornecedor.class
             )
             .setParameter("id", id.toUpperCase())
