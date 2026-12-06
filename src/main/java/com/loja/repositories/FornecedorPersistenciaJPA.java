@@ -1,4 +1,3 @@
-
 package com.loja.repositories;
 
 import java.util.Collections;
@@ -16,8 +15,9 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     public void salvar(Fornecedor fornecedor) {
         JPAUtil.write(em -> {
             fornecedor.setId(fornecedor.getId().toUpperCase());
-            em.merge(fornecedor);
-            return null;
+            Fornecedor salvo = em.merge(fornecedor);
+            fornecedor.setId(salvo.getId());
+            return salvo;
         });
     }
 
@@ -101,5 +101,4 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
             return true;
         });
     }
-
 }

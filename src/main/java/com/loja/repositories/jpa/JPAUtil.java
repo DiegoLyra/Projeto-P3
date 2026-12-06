@@ -1,3 +1,4 @@
+
 package com.loja.repositories.jpa;
 
 import java.util.HashMap;
@@ -12,7 +13,8 @@ import jakarta.persistence.Persistence;
 
 public final class JPAUtil {
 
-    private static volatile EntityManagerFactory emf;
+    private static EntityManagerFactory emf;
+
     // Se a propriedade "loja.db.url" existir (nos testes), usa esse banco no lugar do persistence.xml
     private static final String PROPRIEDADE_URL = "loja.db.url";
 
@@ -29,16 +31,15 @@ public final class JPAUtil {
     }
 
     public static EntityManager getEntityManager() {
-        EntityManagerFactory factory = emf;
-        if (factory == null) {
-            synchronized (JPAUtil.class) {
-                factory = emf;
-                if (factory == null) {
-                    factory = criarFactory();                    
-                    emf = factory;
-                }
+        EntityManagerFactory factory;
+
+        synchronized (JPAUtil.class) {
+            if (emf == null) {
+                emf = criarFactory();
             }
+            factory = emf;
         }
+
         return factory.createEntityManager();
     }
 

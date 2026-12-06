@@ -1,4 +1,3 @@
-
 package com.loja.repositories;
 
 import java.util.HashMap;
@@ -116,8 +115,8 @@ public class ContratoPersistenciaJPA implements IContratoRepository {
                         Item.class, contrato.getItem().getId()));
             }
 
-            em.merge(contrato);
-            return true;
+            ContratoAluguel atualizado = em.merge(contrato);
+            return atualizado != null;
         });
     }
 
