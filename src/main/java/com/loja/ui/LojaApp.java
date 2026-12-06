@@ -1,4 +1,3 @@
-
 package com.loja.ui;
 
 import com.loja.business.CategoriaBusiness;
@@ -51,9 +50,18 @@ public class LojaApp extends Application {
         ICategoriaBusiness categoriaBusiness = new CategoriaBusiness(categoriaRepo);
         IFornecedorBusiness fornecedorBusiness = new FornecedorBusiness(fornecedorRepo);
         IItemBusiness itemBusiness = new ItemBusiness(itemRepo, categoriaRepo, fornecedorRepo);
+
         IContratoBusiness contratoBusiness = new ContratoBusiness(
-                contratoRepo, itemBusiness, usuarioBusiness, new PoliticaPrecoPadrao());
-        IMultaBusiness multaBusiness = new MultaBusiness(multaRepo, new PoliticaMultaPadrao());
+                contratoRepo,
+                itemBusiness,
+                usuarioBusiness,
+                new PoliticaPrecoPadrao()
+        );
+
+        IMultaBusiness multaBusiness = new MultaBusiness(
+                multaRepo,
+                new PoliticaMultaPadrao()
+        );
 
         return new LojaFacade(
                 usuarioBusiness,
@@ -68,16 +76,16 @@ public class LojaApp extends Application {
     @Override
     public void start(Stage stage) {
         facade = montarFacade();
+
         stage.setTitle("Loja que Aluga de um Tudo");
+
         new Navigator(stage, facade).showLogin();
+
         stage.show();
     }
 
     @Override
     public void stop() {
-        if (facade != null) {
-            facade.salvarTudo();
-        }
         JPAUtil.close();
     }
 }

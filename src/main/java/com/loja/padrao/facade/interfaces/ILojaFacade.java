@@ -1,4 +1,3 @@
-
 package com.loja.padrao.facade.interfaces;
 
 import com.loja.model.*;
@@ -12,7 +11,6 @@ public interface ILojaFacade {
     // Relatórios
     public String gerarRelatorioItensAlugados();
     public String gerarRelatorioFaturamento(LocalDate inicio, LocalDate fim);
-    public void salvarTudo();
 
     // Usuário
     public Cliente cadastrarCliente(String nome, String email, String senha);
