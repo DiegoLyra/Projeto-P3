@@ -569,12 +569,10 @@ public class MenuAdminController {
                 facade.atualizarUsuario(atual.getId(), novo);
             } else {
                 Usuario novo = UsuarioFactory.criar(cbUsuarioPerfil.getValue(), null, nome, login, senha, cargo);
-                if (novo instanceof Funcionario f) {
-                    facade.cadastrarFuncionario(f);
-                } else if (novo instanceof Administrador a) {
-                    facade.cadastrarAdm(a);
-                } else {
-                    facade.cadastrarCliente((Cliente) novo);
+                switch (novo) {
+                    case Funcionario f -> facade.cadastrarFuncionario(f);
+                    case Administrador a -> facade.cadastrarAdm(a);
+                    default -> facade.cadastrarCliente((Cliente) novo);
                 }
             }
             usuarios.setAll(facade.listarUsuario().values());
