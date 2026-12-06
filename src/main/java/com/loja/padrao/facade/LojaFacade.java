@@ -1,4 +1,3 @@
-
 package com.loja.padrao.facade;
 
 import java.io.IOException;
@@ -613,8 +612,4 @@ public class LojaFacade implements ILojaFacade {
        8. GERAIS
        ========================================================================= */
 
-
-    public void salvarTudo() {
-   
-    }
 }
