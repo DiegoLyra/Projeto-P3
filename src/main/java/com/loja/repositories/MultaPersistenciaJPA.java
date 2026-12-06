@@ -1,4 +1,3 @@
-
 package com.loja.repositories;
 
 import com.loja.model.Cliente;
@@ -29,8 +28,9 @@ public class MultaPersistenciaJPA implements IMultaRepository {
                 multa.setContrato(obterContratoGerenciado(em, multa.getContrato()));
             }
 
-            em.merge(multa);
-            return null;
+            Multa salva = em.merge(multa);
+            multa.setId(salva.getId());
+            return salva;
         });
     }
 
