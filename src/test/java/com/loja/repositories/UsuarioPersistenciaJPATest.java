@@ -28,7 +28,7 @@ class UsuarioPersistenciaJPATest {
 
     @BeforeAll
     static void usarBancoDeTeste() {
-        // Garante o banco de teste também quando o teste roda pelo VS Code (sem o surefire)
+        // Garante o banco de teste também quando o teste roda pelo VS Code (sem o surefire).
         System.setProperty("loja.db.url", "jdbc:sqlite:target/teste-loja.db?foreign_keys=true");
     }
 
@@ -36,7 +36,7 @@ class UsuarioPersistenciaJPATest {
     void limparBanco() {
         repo = new UsuarioPersistenciaJPA();
 
-        // Cada teste começa com o banco vazio
+        // Cada teste começa com o banco vazio.
         for (String id : repo.listar().keySet()) {
             repo.deletar(id);
         }
@@ -114,8 +114,7 @@ class UsuarioPersistenciaJPATest {
     void atualizar_deveGravar_quandoUsuarioExiste() {
         repo.salvar(new Cliente("USR001", "João", "joao@email.com", "123"));
 
-        boolean resultado = repo.atualizar(
-                new Cliente("USR001", "João Novo", "novo@email.com", "456"));
+        boolean resultado = repo.atualizar(new Cliente("USR001", "João Novo", "novo@email.com", "456"));
 
         Usuario atualizado = new UsuarioPersistenciaJPA().buscar("USR001");
 
@@ -194,7 +193,8 @@ class UsuarioPersistenciaJPATest {
 
         Cliente recarregado = assertInstanceOf(
                 Cliente.class,
-                new UsuarioPersistenciaJPA().buscar("USR001"));
+                new UsuarioPersistenciaJPA().buscar("USR001")
+        );
 
         assertTrue(recarregado.isInadimplente());
         assertTrue(recarregado.isAtivo());
@@ -203,12 +203,12 @@ class UsuarioPersistenciaJPATest {
     @Test
     @DisplayName("Administrador: deve preservar nivelAcesso e departamento no banco")
     void administrador_devePreservarCampos() {
-        repo.salvar(new Administrador(
-                "USR001", "Carlos", "carlos@email.com", "abc", 5, "Financeiro"));
+        repo.salvar(new Administrador("USR001", "Carlos", "carlos@email.com", "abc", 5, "Financeiro"));
 
         Administrador recarregado = assertInstanceOf(
                 Administrador.class,
-                new UsuarioPersistenciaJPA().buscar("USR001"));
+                new UsuarioPersistenciaJPA().buscar("USR001")
+        );
 
         assertEquals(5, recarregado.getNivelAcesso());
         assertEquals("Financeiro", recarregado.getDepartamento());
@@ -221,7 +221,8 @@ class UsuarioPersistenciaJPATest {
 
         Funcionario recarregado = assertInstanceOf(
                 Funcionario.class,
-                new UsuarioPersistenciaJPA().buscar("USR001"));
+                new UsuarioPersistenciaJPA().buscar("USR001")
+        );
 
         assertEquals("Gerente", recarregado.getCargo());
     }
