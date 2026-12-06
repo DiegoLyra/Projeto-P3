@@ -1,3 +1,4 @@
+
 package com.loja.repositories;
 
 import java.util.Map;
@@ -9,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,13 +28,15 @@ class UsuarioPersistenciaJPATest {
 
     @BeforeAll
     static void usarBancoDeTeste() {
-        // Garante o banco de teste também quando o teste roda pelo VS Code (sem o surefire)
-        System.setProperty("loja.db.url", "jdbc:sqlite:target/teste-loja.db?foreign_keys=true");    }
+        // Garante o banco de teste também quando o teste roda pelo VS Code (sem o surefire).
+        System.setProperty("loja.db.url", "jdbc:sqlite:target/teste-loja.db?foreign_keys=true");
+    }
 
     @BeforeEach
     void limparBanco() {
         repo = new UsuarioPersistenciaJPA();
-        // Cada teste começa com o banco vazio
+
+        // Cada teste começa com o banco vazio.
         for (String id : repo.listar().keySet()) {
             repo.deletar(id);
         }
@@ -66,8 +70,8 @@ class UsuarioPersistenciaJPATest {
         Cliente duplicado = new Cliente("USR001", "Outro", "outro@email.com", "456");
 
         assertThrows(PersistenciaException.class, () -> repo.salvar(duplicado));
-        assertEquals("João", repo.buscar("USR001").getNome());
 
+        assertEquals("João", repo.buscar("USR001").getNome());
     }
 
     @Test
@@ -113,6 +117,7 @@ class UsuarioPersistenciaJPATest {
         boolean resultado = repo.atualizar(new Cliente("USR001", "João Novo", "novo@email.com", "456"));
 
         Usuario atualizado = new UsuarioPersistenciaJPA().buscar("USR001");
+
         assertTrue(resultado);
         assertEquals("João Novo", atualizado.getNome());
         assertEquals("novo@email.com", atualizado.getLogin());
@@ -186,7 +191,10 @@ class UsuarioPersistenciaJPATest {
         cliente.setAtivo(true);
         repo.salvar(cliente);
 
-        Cliente recarregado = assertInstanceOf(Cliente.class, new UsuarioPersistenciaJPA().buscar("USR001"));
+        Cliente recarregado = assertInstanceOf(
+                Cliente.class,
+                new UsuarioPersistenciaJPA().buscar("USR001")
+        );
 
         assertTrue(recarregado.isInadimplente());
         assertTrue(recarregado.isAtivo());
@@ -197,8 +205,10 @@ class UsuarioPersistenciaJPATest {
     void administrador_devePreservarCampos() {
         repo.salvar(new Administrador("USR001", "Carlos", "carlos@email.com", "abc", 5, "Financeiro"));
 
-        Administrador recarregado =
-                assertInstanceOf(Administrador.class, new UsuarioPersistenciaJPA().buscar("USR001"));
+        Administrador recarregado = assertInstanceOf(
+                Administrador.class,
+                new UsuarioPersistenciaJPA().buscar("USR001")
+        );
 
         assertEquals(5, recarregado.getNivelAcesso());
         assertEquals("Financeiro", recarregado.getDepartamento());
@@ -209,8 +219,10 @@ class UsuarioPersistenciaJPATest {
     void funcionario_devePreservarCargo() {
         repo.salvar(new Funcionario("USR001", "Ana", "ana@email.com", "456", "Gerente"));
 
-        Funcionario recarregado =
-                assertInstanceOf(Funcionario.class, new UsuarioPersistenciaJPA().buscar("USR001"));
+        Funcionario recarregado = assertInstanceOf(
+                Funcionario.class,
+                new UsuarioPersistenciaJPA().buscar("USR001")
+        );
 
         assertEquals("Gerente", recarregado.getCargo());
     }
