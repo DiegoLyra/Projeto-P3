@@ -10,13 +10,14 @@ import com.loja.repositories.interfaces.IFornecedorRepository;
 import com.loja.repositories.jpa.JPAUtil;
 
 public class FornecedorPersistenciaJPA implements IFornecedorRepository {
-    
+
     @Override
     public void salvar(Fornecedor fornecedor) {
         JPAUtil.write(em -> {
             fornecedor.setId(fornecedor.getId().toUpperCase());
-            em.merge(fornecedor);
-            return null;
+            Fornecedor salvo = em.merge(fornecedor);
+            fornecedor.setId(salvo.getId());
+            return salvo;
         });
     }
 
