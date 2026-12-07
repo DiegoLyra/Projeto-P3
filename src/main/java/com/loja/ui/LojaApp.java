@@ -43,7 +43,6 @@ public class LojaApp extends Application {
         IFornecedorRepository fornecedorRepo = new FornecedorPersistenciaJPA();
         IContratoRepository contratoRepo = new ContratoPersistenciaJPA();
         IMultaRepository multaRepo = new MultaPersistenciaJPA();
-
         IUsuarioBusiness usuarioBusiness = new UsuarioBusiness(usuarioRepo);
         ICategoriaBusiness categoriaBusiness = new CategoriaBusiness(categoriaRepo);
         IFornecedorBusiness fornecedorBusiness = new FornecedorBusiness(fornecedorRepo);
