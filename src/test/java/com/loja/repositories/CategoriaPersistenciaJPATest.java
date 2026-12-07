@@ -1,19 +1,14 @@
 package com.loja.repositories;
 
+import com.loja.exceptions.CategoriaException;
 import com.loja.model.Categoria;
+import com.loja.repositories.jpa.JPAUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.TypedQuery;
-import jakarta.persistence.Persistence;
-
 import java.nio.file.Path;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,108 +18,33 @@ class CategoriaPersistenciaJPATest {
     @TempDir
     Path tempDir;
 
-    private Path dbFile;
-    private EntityManagerFactory emf;
+    private String urlAnterior;
+    private CategoriaPersistenciaJPA repo;
 
     @BeforeEach
     void setUp() {
-        dbFile = tempDir.resolve("test.db");
-        Map<String, Object> props = new HashMap<>();
-        props.put("jakarta.persistence.jdbc.driver", "org.sqlite.JDBC");
-        props.put("jakarta.persistence.jdbc.url", "jdbc:sqlite:" + dbFile.toAbsolutePath() + "?foreign_keys=true");
-        props.put("hibernate.dialect", "org.hibernate.community.dialect.SQLiteDialect");
-        props.put("hibernate.hbm2ddl.auto", "update");
-        props.put("hibernate.show_sql", "false");
-        props.put("hibernate.format_sql", "false");
-
-        emf = Persistence.createEntityManagerFactory("loja", props);
+        urlAnterior = System.getProperty("loja.db.url");
+        JPAUtil.close();
+        System.setProperty("loja.db.url",
+                "jdbc:sqlite:" + tempDir.resolve("test.db").toAbsolutePath() + "?foreign_keys=true");
+        repo = new CategoriaPersistenciaJPA();
     }
 
     @AfterEach
     void tearDown() {
-        if (emf != null && emf.isOpen()) {
-            emf.close();
-        }
-    }
-
-    private void salvar(Categoria categoria) {
-        EntityManager em = emf.createEntityManager();
-        try {
-            categoria.setId(categoria.getId().toUpperCase());
-            em.getTransaction().begin();
-            em.persist(categoria);
-            em.getTransaction().commit();
-        } finally {
-            em.close();
-        }
-    }
-
-    private Categoria buscar(String id) {
-        EntityManager em = emf.createEntityManager();
-        try {
-            return em.find(Categoria.class, id.toUpperCase());
-        } finally {
-            em.close();
-        }
-    }
-
-    private Map<String, Categoria> listar() {
-        EntityManager em = emf.createEntityManager();
-        try {
-            TypedQuery<Categoria> query = em.createQuery("SELECT c FROM Categoria c", Categoria.class);
-            List<Categoria> resultados = query.getResultList();
-            Map<String, Categoria> categorias = new HashMap<>();
-            for (Categoria c : resultados) {
-                categorias.put(c.getId(), c);
-            }
-            return categorias;
-        } finally {
-            em.close();
-        }
-    }
-
-    private boolean atualizar(Categoria categoria) {
-        EntityManager em = emf.createEntityManager();
-        try {
-            String id = categoria.getId().toUpperCase();
-            Categoria existente = em.find(Categoria.class, id);
-            if (existente == null) {
-                return false;
-            }
-            em.getTransaction().begin();
-            existente.setNome(categoria.getNome());
-            existente.setHistorico(categoria.hasHistorico());
-            em.merge(existente);
-            em.getTransaction().commit();
-            return true;
-        } finally {
-            em.close();
-        }
-    }
-
-    private boolean deletar(String id) {
-        EntityManager em = emf.createEntityManager();
-        try {
-            Categoria categoria = em.find(Categoria.class, id.toUpperCase());
-            if (categoria == null) {
-                return false;
-            }
-            em.getTransaction().begin();
-            em.remove(categoria);
-            em.getTransaction().commit();
-            return true;
-        } finally {
-            em.close();
+        JPAUtil.close();
+        if (urlAnterior == null) {
+            System.clearProperty("loja.db.url");
+        } else {
+            System.setProperty("loja.db.url", urlAnterior);
         }
     }
 
     @Test
     void deveSalvarECarregarCategoria() {
-        Categoria categoria = new Categoria("cat1", "Categoria Teste");
+        repo.salvar(new Categoria("cat1", "Categoria Teste"));
 
-        salvar(categoria);
-
-        Categoria resultado = buscar("cat1");
+        Categoria resultado = repo.buscar("cat1");
         assertNotNull(resultado);
         assertEquals("CAT1", resultado.getId());
         assertEquals("Categoria Teste", resultado.getNome());
@@ -133,20 +53,29 @@ class CategoriaPersistenciaJPATest {
 
     @Test
     void deveNormalizarIdParaMaiusculas() {
-        salvar(new Categoria("cat1", "Categoria Teste"));
+        repo.salvar(new Categoria("cat1", "Categoria Teste"));
 
-        assertNotNull(buscar("CAT1"));
-        assertNotNull(buscar("cat1"));
-        assertNotNull(buscar("CaT1"));
+        assertNotNull(repo.buscar("CAT1"));
+        assertNotNull(repo.buscar("cat1"));
+        assertNotNull(repo.buscar("CaT1"));
+    }
+
+    @Test
+    void naoDeveSalvarCategoriaComIdDuplicado() {
+        repo.salvar(new Categoria("cat1", "Primeira"));
+        Categoria duplicada = new Categoria("CAT1", "Segunda");
+
+        assertThrows(CategoriaException.class, () -> repo.salvar(duplicada));
+        assertEquals("Primeira", repo.buscar("cat1").getNome());
     }
 
     @Test
     void deveListarCategorias() {
-        salvar(new Categoria("cat1", "Categoria 1"));
-        salvar(new Categoria("cat2", "Categoria 2"));
-        salvar(new Categoria("cat3", "Categoria 3"));
+        repo.salvar(new Categoria("cat1", "Categoria 1"));
+        repo.salvar(new Categoria("cat2", "Categoria 2"));
+        repo.salvar(new Categoria("cat3", "Categoria 3"));
 
-        Map<String, Categoria> resultado = listar();
+        Map<String, Categoria> resultado = repo.listar();
 
         assertEquals(3, resultado.size());
         assertTrue(resultado.containsKey("CAT1"));
@@ -156,53 +85,42 @@ class CategoriaPersistenciaJPATest {
 
     @Test
     void deveRetornarMapaVazioQuandoNaoHaCategorias() {
-        Map<String, Categoria> resultado = listar();
-        assertTrue(resultado.isEmpty());
+        assertTrue(repo.listar().isEmpty());
     }
 
     @Test
     void deveAtualizarCategoriaExistente() {
-        salvar(new Categoria("cat1", "Nome Antigo"));
+        repo.salvar(new Categoria("cat1", "Nome Antigo"));
 
-        Categoria atualizada = new Categoria("cat1", "Nome Novo");
-        boolean resultado = atualizar(atualizada);
+        boolean resultado = repo.atualizar(new Categoria("cat1", "Nome Novo"));
 
         assertTrue(resultado);
-        assertEquals("Nome Novo", buscar("CAT1").getNome());
+        assertEquals("Nome Novo", repo.buscar("CAT1").getNome());
     }
 
     @Test
     void naoDeveAtualizarCategoriaInexistente() {
-        Categoria categoria = new Categoria("inexistente", "Nome");
-
-        boolean resultado = atualizar(categoria);
-
-        assertFalse(resultado);
+        assertFalse(repo.atualizar(new Categoria("inexistente", "Nome")));
     }
 
     @Test
     void deveDeletarCategoriaExistente() {
-        salvar(new Categoria("cat1", "Categoria Teste"));
+        repo.salvar(new Categoria("cat1", "Categoria Teste"));
 
-        boolean resultado = deletar("cat1");
-
-        assertTrue(resultado);
-        assertNull(buscar("CAT1"));
+        assertTrue(repo.deletar("cat1"));
+        assertNull(repo.buscar("CAT1"));
     }
 
     @Test
     void naoDeveDeletarCategoriaInexistente() {
-        boolean resultado = deletar("inexistente");
-
-        assertFalse(resultado);
+        assertFalse(repo.deletar("inexistente"));
     }
 
     @Test
     void deveManterDadosEntreInstancias() {
-        salvar(new Categoria("cat1", "Categoria Persistente"));
+        repo.salvar(new Categoria("cat1", "Categoria Persistente"));
 
-        // Simula reinício: busca com novo EntityManager
-        Categoria resultado = buscar("CAT1");
+        Categoria resultado = new CategoriaPersistenciaJPA().buscar("CAT1");
 
         assertNotNull(resultado);
         assertEquals("Categoria Persistente", resultado.getNome());
@@ -210,17 +128,27 @@ class CategoriaPersistenciaJPATest {
 
     @Test
     void deveBuscarRetornarNullParaIdInexistente() {
-        assertNull(buscar("nao-existe"));
+        assertNull(repo.buscar("nao-existe"));
     }
 
     @Test
     void deveAtualizarCampoHistorico() {
-        salvar(new Categoria("cat1", "Categoria Teste"));
+        repo.salvar(new Categoria("cat1", "Categoria Teste"));
 
         Categoria comHistorico = new Categoria("cat1", "Categoria Teste");
         comHistorico.setHistorico(true);
-        atualizar(comHistorico);
+        repo.atualizar(comHistorico);
 
-        assertTrue(buscar("CAT1").hasHistorico());
+        assertTrue(repo.buscar("CAT1").hasHistorico());
+    }
+
+    @Test
+    void salvarDeveCopiarHistoricoDaCategoriaOriginal() {
+        Categoria categoria = new Categoria("cat1", "Com histórico");
+        categoria.setHistorico(true);
+
+        repo.salvar(categoria);
+
+        assertTrue(repo.buscar("cat1").hasHistorico());
     }
 }
