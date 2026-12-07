@@ -42,7 +42,7 @@ jobs:
             --copyright "© 2025 Loja Aluga Tudo" \
             --vendor "Loja Aluga Tudo" \
             --description "Sistema de gerenciamento de aluguel de equipamentos" \
-            --app-version ${GITHUB_REF_NAME#v} \
+            --app-version $(echo ${GITHUB_REF_NAME#v} | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+') \
             --dest target/installer
 
       - name: Upload Windows Installer
@@ -81,7 +81,7 @@ jobs:
             --copyright "© 2025 Loja Aluga Tudo" \
             --vendor "Loja Aluga Tudo" \
             --description "Sistema de gerenciamento de aluguel de equipamentos" \
-            --app-version ${GITHUB_REF_NAME#v} \
+            --app-version $(echo ${GITHUB_REF_NAME#v} | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+') \
             --dest target/installer
 
       - name: Upload macOS Installer
@@ -126,7 +126,7 @@ jobs:
             --copyright "© 2025 Loja Aluga Tudo" \
             --vendor "Loja Aluga Tudo" \
             --description "Sistema de gerenciamento de aluguel de equipamentos" \
-            --app-version ${GITHUB_REF_NAME#v} \
+            --app-version $(echo ${GITHUB_REF_NAME#v} | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+') \
             --dest target/installer
 
       - name: Criar instalador Linux (RPM)
@@ -144,7 +144,7 @@ jobs:
             --copyright "© 2025 Loja Aluga Tudo" \
             --vendor "Loja Aluga Tudo" \
             --description "Sistema de gerenciamento de aluguel de equipamentos" \
-            --app-version ${GITHUB_REF_NAME#v} \
+            --app-version $(echo ${GITHUB_REF_NAME#v} | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+') \
             --dest target/installer
 
       - name: Upload Linux Installers
