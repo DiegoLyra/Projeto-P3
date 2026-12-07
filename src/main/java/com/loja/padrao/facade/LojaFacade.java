@@ -38,6 +38,10 @@ public class LojaFacade implements ILojaFacade {
     private static final Logger logger =
             LoggerFactory.getLogger(LojaFacade.class);
 
+    private static final Path SEED_PADRAO = Path.of("dados", "categorias-seed.sql");
+    private static final String URL_PADRAO = "jdbc:sqlite:loja_aluga_tudo.db?foreign_keys=true";
+
+
     private final IUsuarioBusiness usuarioBusiness;
     private final IItemBusiness itemBusiness;
     private final ICategoriaBusiness categoriaBusiness;
@@ -51,7 +55,9 @@ public class LojaFacade implements ILojaFacade {
             ICategoriaBusiness categoriaBusiness,
             IFornecedorBusiness fornecedorBusiness,
             IContratoBusiness contratoBusiness,
-            IMultaBusiness multaBusiness) {
+            IMultaBusiness multaBusiness,
+            Path seedPath,
+            String jdbcUrl) {
 
         this.usuarioBusiness = usuarioBusiness;
         this.itemBusiness = itemBusiness;
@@ -60,16 +66,14 @@ public class LojaFacade implements ILojaFacade {
         this.contratoBusiness = contratoBusiness;
         this.multaBusiness = multaBusiness;
 
-        carregarCategoriasSeedSeVazio();
+        carregarCategoriasSeedSeVazio(seedPath, jdbcUrl);
     }
 
-    private void carregarCategoriasSeedSeVazio() {
+    private void carregarCategoriasSeedSeVazio(Path seedPath, String jdbcUrl) {
 
         if (!categoriaBusiness.listar().isEmpty()) {
             return;
         }
-
-        Path seedPath = Path.of("dados", "categorias-seed.sql");
 
         if (!Files.exists(seedPath)) {
             logger.warn(

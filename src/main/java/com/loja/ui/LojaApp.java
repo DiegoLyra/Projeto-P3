@@ -34,7 +34,13 @@ import com.loja.ui.navigation.Navigator;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
 public class LojaApp extends Application {
+
+    private static final Path SEED_PATH = Paths.get("dados", "categorias-seed.sql");
+    private static final String JDBC_URL = "jdbc:sqlite:loja_aluga_tudo.db?foreign_keys=true";
 
     public static ILojaFacade montarFacade() {
         IUsuarioRepository usuarioRepo = new UsuarioPersistenciaJPA();
@@ -66,7 +72,9 @@ public class LojaApp extends Application {
                 categoriaBusiness,
                 fornecedorBusiness,
                 contratoBusiness,
-                multaBusiness
+                multaBusiness,
+                SEED_PATH,
+                JDBC_URL
         );
     }
 
