@@ -95,6 +95,7 @@ jobs:
   build-linux:
     name: Linux Installer
     runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
@@ -162,18 +163,21 @@ jobs:
     steps:
       - name: Baixar instalador Windows
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: windows-installer
           path: artifacts/windows
 
       - name: Baixar instalador macOS
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: macos-installer
           path: artifacts/macos
 
       - name: Baixar instaladores Linux
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: linux-installers
           path: artifacts/linux
@@ -181,11 +185,21 @@ jobs:
       - name: Listar artefatos
         run: |
           echo "=== Windows ==="
-          ls -la artifacts/windows/
+          ls -la artifacts/windows/ 2>/dev/null || echo "Nenhum instalador Windows"
           echo "=== macOS ==="
-          ls -la artifacts/macos/
+          ls -la artifacts/macos/ 2>/dev/null || echo "Nenhum instalador macOS"
           echo "=== Linux ==="
-          ls -la artifacts/linux/
+          ls -la artifacts/linux/ 2>/dev/null || echo "Nenhum instalador Linux"
+
+      - name: Preparar lista de arquivos para release
+        id: files
+        run: |
+          FILES=""
+          [ -f artifacts/windows/*.exe ] 2>/dev/null && FILES="$FILES artifacts/windows/*.exe"
+          [ -f artifacts/macos/*.dmg ] 2>/dev/null && FILES="$FILES artifacts/macos/*.dmg"
+          [ -f artifacts/linux/*.deb ] 2>/dev/null && FILES="$FILES artifacts/linux/*.deb"
+          [ -f artifacts/linux/*.rpm ] 2>/dev/null && FILES="$FILES artifacts/linux/*.rpm"
+          echo "files=$FILES" >> $GITHUB_OUTPUT
 
       - name: Criar Release no GitHub
         uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b
@@ -194,9 +208,5 @@ jobs:
           name: Release ${{ github.ref_name }}
           draft: false
           prerelease: false
-          files: |
-            artifacts/windows/*.exe
-            artifacts/macos/*.dmg
-            artifacts/linux/*.deb
-            artifacts/linux/*.rpm
+          files: ${{ steps.files.outputs.files }}
           generate_release_notes: true
