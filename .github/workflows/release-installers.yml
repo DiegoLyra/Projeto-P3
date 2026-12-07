@@ -25,12 +25,13 @@ jobs:
         run: mvn -B clean package -DskipTests
 
       - name: Criar instalador Windows (EXE)
+        shell: bash
         run: |
           ICON_FLAG=""
           [ -f src/main/resources/icon.ico ] && ICON_FLAG="--icon src/main/resources/icon.ico"
           jpackage --input target \
             --name "LojaAlugaTudo" \
-            --main-jar loja-aluga-tudo-1.0-SNAPSHOT.jar \
+            --main-jar loja-aluga-tudo-*.jar \
             --main-class com.loja.Main \
             --type exe \
             --win-console \
@@ -72,7 +73,7 @@ jobs:
           [ -f src/main/resources/icon.icns ] && ICON_FLAG="--icon src/main/resources/icon.icns"
           jpackage --input target \
             --name "LojaAlugaTudo" \
-            --main-jar loja-aluga-tudo-1.0-SNAPSHOT.jar \
+            --main-jar loja-aluga-tudo-*.jar \
             --main-class com.loja.Main \
             --type dmg \
             --mac-package-name "LojaAlugaTudo" \
@@ -116,7 +117,7 @@ jobs:
           [ -f src/main/resources/icon.png ] && ICON_FLAG="--icon src/main/resources/icon.png"
           jpackage --input target \
             --name "loja-aluga-tudo" \
-            --main-jar loja-aluga-tudo-1.0-SNAPSHOT.jar \
+            --main-jar loja-aluga-tudo-*.jar \
             --main-class com.loja.Main \
             --type deb \
             --linux-package-name loja-aluga-tudo \
@@ -134,7 +135,7 @@ jobs:
           [ -f src/main/resources/icon.png ] && ICON_FLAG="--icon src/main/resources/icon.png"
           jpackage --input target \
             --name "loja-aluga-tudo" \
-            --main-jar loja-aluga-tudo-1.0-SNAPSHOT.jar \
+            --main-jar loja-aluga-tudo-*.jar \
             --main-class com.loja.Main \
             --type rpm \
             --linux-package-name loja-aluga-tudo \
