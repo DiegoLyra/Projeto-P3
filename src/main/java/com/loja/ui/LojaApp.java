@@ -66,16 +66,16 @@ public class LojaApp extends Application {
                 new PoliticaMultaPadrao()
         );
 
-        return new LojaFacade(
-                usuarioBusiness,
-                itemBusiness,
-                categoriaBusiness,
-                fornecedorBusiness,
-                contratoBusiness,
-                multaBusiness,
-                SEED_PATH,
-                JDBC_URL
-        );
+        return LojaFacade.builder()
+                .usuarioBusiness(usuarioBusiness)
+                .itemBusiness(itemBusiness)
+                .categoriaBusiness(categoriaBusiness)
+                .fornecedorBusiness(fornecedorBusiness)
+                .contratoBusiness(contratoBusiness)
+                .multaBusiness(multaBusiness)
+                .seedPath(SEED_PATH)
+                .jdbcUrl(JDBC_URL)
+                .build();
     }
 
     @Override

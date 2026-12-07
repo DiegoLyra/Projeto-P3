@@ -38,10 +38,6 @@ public class LojaFacade implements ILojaFacade {
     private static final Logger logger =
             LoggerFactory.getLogger(LojaFacade.class);
 
-    private static final Path SEED_PADRAO = Path.of("dados", "categorias-seed.sql");
-    private static final String URL_PADRAO = "jdbc:sqlite:loja_aluga_tudo.db?foreign_keys=true";
-
-
     private final IUsuarioBusiness usuarioBusiness;
     private final IItemBusiness itemBusiness;
     private final ICategoriaBusiness categoriaBusiness;
@@ -49,24 +45,74 @@ public class LojaFacade implements ILojaFacade {
     private final IContratoBusiness contratoBusiness;
     private final IMultaBusiness multaBusiness;
 
-    public LojaFacade(
-            IUsuarioBusiness usuarioBusiness,
-            IItemBusiness itemBusiness,
-            ICategoriaBusiness categoriaBusiness,
-            IFornecedorBusiness fornecedorBusiness,
-            IContratoBusiness contratoBusiness,
-            IMultaBusiness multaBusiness,
-            Path seedPath,
-            String jdbcUrl) {
+    private LojaFacade(Builder builder) {
+        this.usuarioBusiness = builder.usuarioBusiness;
+        this.itemBusiness = builder.itemBusiness;
+        this.categoriaBusiness = builder.categoriaBusiness;
+        this.fornecedorBusiness = builder.fornecedorBusiness;
+        this.contratoBusiness = builder.contratoBusiness;
+        this.multaBusiness = builder.multaBusiness;
 
-        this.usuarioBusiness = usuarioBusiness;
-        this.itemBusiness = itemBusiness;
-        this.categoriaBusiness = categoriaBusiness;
-        this.fornecedorBusiness = fornecedorBusiness;
-        this.contratoBusiness = contratoBusiness;
-        this.multaBusiness = multaBusiness;
+        carregarCategoriasSeedSeVazio(builder.seedPath, builder.jdbcUrl);
+    }
 
-        carregarCategoriasSeedSeVazio(seedPath, jdbcUrl);
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private IUsuarioBusiness usuarioBusiness;
+        private IItemBusiness itemBusiness;
+        private ICategoriaBusiness categoriaBusiness;
+        private IFornecedorBusiness fornecedorBusiness;
+        private IContratoBusiness contratoBusiness;
+        private IMultaBusiness multaBusiness;
+        private Path seedPath;
+        private String jdbcUrl;
+
+        public Builder usuarioBusiness(IUsuarioBusiness usuarioBusiness) {
+            this.usuarioBusiness = usuarioBusiness;
+            return this;
+        }
+
+        public Builder itemBusiness(IItemBusiness itemBusiness) {
+            this.itemBusiness = itemBusiness;
+            return this;
+        }
+
+        public Builder categoriaBusiness(ICategoriaBusiness categoriaBusiness) {
+            this.categoriaBusiness = categoriaBusiness;
+            return this;
+        }
+
+        public Builder fornecedorBusiness(IFornecedorBusiness fornecedorBusiness) {
+            this.fornecedorBusiness = fornecedorBusiness;
+            return this;
+        }
+
+        public Builder contratoBusiness(IContratoBusiness contratoBusiness) {
+            this.contratoBusiness = contratoBusiness;
+            return this;
+        }
+
+        public Builder multaBusiness(IMultaBusiness multaBusiness) {
+            this.multaBusiness = multaBusiness;
+            return this;
+        }
+
+        public Builder seedPath(Path seedPath) {
+            this.seedPath = seedPath;
+            return this;
+        }
+
+        public Builder jdbcUrl(String jdbcUrl) {
+            this.jdbcUrl = jdbcUrl;
+            return this;
+        }
+
+        public LojaFacade build() {
+            return new LojaFacade(this);
+        }
     }
 
     private void carregarCategoriasSeedSeVazio(Path seedPath, String jdbcUrl) {
