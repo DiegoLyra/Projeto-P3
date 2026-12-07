@@ -89,8 +89,7 @@ public class LojaFacade implements ILojaFacade {
                     StandardCharsets.UTF_8
             );
 
-            try (Connection conn = DriverManager.getConnection(
-                    "jdbc:sqlite:loja_aluga_tudo.db?foreign_keys=true");
+            try (Connection conn = DriverManager.getConnection(jdbcUrl);
                  Statement stmt = conn.createStatement()) {
 
                 for (String comando : sql.split(";")) {
