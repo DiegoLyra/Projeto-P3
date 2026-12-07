@@ -45,7 +45,7 @@ jobs:
             --dest target/installer
 
       - name: Upload Windows Installer
-        uses: actions/upload-artifact@4b3b822c2a461582e2f5b6e8e8f8e8f8e8f8e8f8
+        uses: actions/upload-artifact@v4
         with:
           name: windows-installer
           path: target/installer/*.exe
@@ -84,7 +84,7 @@ jobs:
             --dest target/installer
 
       - name: Upload macOS Installer
-        uses: actions/upload-artifact@4b3b822c2a461582e2f5b6e8e8f8e8f8e8f8e8f8
+        uses: actions/upload-artifact@v4
         with:
           name: macos-installer
           path: target/installer/*.dmg
@@ -147,7 +147,7 @@ jobs:
             --dest target/installer
 
       - name: Upload Linux Installers
-        uses: actions/upload-artifact@4b3b822c2a461582e2f5b6e8e8f8e8f8e8f8e8f8
+        uses: actions/upload-artifact@v4
         with:
           name: linux-installers
           path: target/installer/*.{deb,rpm}
@@ -159,19 +159,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Baixar instalador Windows
-        uses: actions/download-artifact@4b3b822c2a461582e2f5b6e8e8f8e8f8e8f8e8f8
+        uses: actions/download-artifact@v4
         with:
           name: windows-installer
           path: artifacts/windows
 
       - name: Baixar instalador macOS
-        uses: actions/download-artifact@4b3b822c2a461582e2f5b6e8e8f8e8f8e8f8e8f8
+        uses: actions/download-artifact@v4
         with:
           name: macos-installer
           path: artifacts/macos
 
       - name: Baixar instaladores Linux
-        uses: actions/download-artifact@4b3b822c2a461582e2f5b6e8e8f8e8f8e8f8e8f8
+        uses: actions/download-artifact@v4
         with:
           name: linux-installers
           path: artifacts/linux
