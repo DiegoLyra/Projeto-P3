@@ -27,7 +27,7 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     public Fornecedor buscar(String id) {
         return JPAUtil.read(em ->
             em.createQuery(
-                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                QUERY_BUSCAR_POR_ID,
                 Fornecedor.class
             )
             .setParameter("id", id.toUpperCase())
@@ -62,7 +62,7 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     public boolean atualizar(Fornecedor fornecedor) {
         return JPAUtil.write(em -> {
             Fornecedor existente = em.createQuery(
-                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                QUERY_BUSCAR_POR_ID,
                 Fornecedor.class
             )
             .setParameter("id", fornecedor.getId().toUpperCase())
@@ -87,7 +87,7 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     public boolean deletar(String id) {
         return JPAUtil.write(em -> {
             Fornecedor fornecedor = em.createQuery(
-                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                QUERY_BUSCAR_POR_ID,
                 Fornecedor.class
             )
             .setParameter("id", id.toUpperCase())
