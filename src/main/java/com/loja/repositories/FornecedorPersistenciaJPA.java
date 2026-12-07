@@ -13,8 +13,7 @@ import jakarta.persistence.EntityManager;
 
 public class FornecedorPersistenciaJPA implements IFornecedorRepository {
 
-    private static final String QUERY_BUSCAR_POR_ID =
-            "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id";
+    private static final String QUERY_BUSCAR_POR_ID = "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id";
 
     @Override
     public void salvar(Fornecedor fornecedor) {
