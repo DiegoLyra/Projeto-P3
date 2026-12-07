@@ -75,6 +75,7 @@ public class LojaApp extends Application {
                 .multaBusiness(multaBusiness)
                 .seedPath(SEED_PATH)
                 .jdbcUrl(JDBC_URL)
+                .seedDev(true)
                 .build();
     }
 

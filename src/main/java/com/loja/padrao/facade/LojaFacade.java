@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -38,6 +39,10 @@ public class LojaFacade implements ILojaFacade {
     private static final Logger logger =
             LoggerFactory.getLogger(LojaFacade.class);
 
+    private static final Path SEED_PADRAO = Path.of("dados", "categorias-seed.sql");
+    private static final Path SEED_USUARIOS_DEV = Path.of("dados", "usuarios-seed.sql");
+    private static final String URL_PADRAO = "jdbc:sqlite:loja_aluga_tudo.db?foreign_keys=true";
+
     private final IUsuarioBusiness usuarioBusiness;
     private final IItemBusiness itemBusiness;
     private final ICategoriaBusiness categoriaBusiness;
@@ -53,7 +58,12 @@ public class LojaFacade implements ILojaFacade {
         this.contratoBusiness = builder.contratoBusiness;
         this.multaBusiness = builder.multaBusiness;
 
-        carregarCategoriasSeedSeVazio(builder.seedPath, builder.jdbcUrl);
+        if (categoriaBusiness.listar().isEmpty()) {
+            executarSeed(builder.seedPath, builder.jdbcUrl);
+        }
+        if (builder.seedDev || seedDevAtivo()) {
+            executarSeed(SEED_USUARIOS_DEV, builder.jdbcUrl);
+        }
     }
 
     public static Builder builder() {
@@ -67,8 +77,9 @@ public class LojaFacade implements ILojaFacade {
         private IFornecedorBusiness fornecedorBusiness;
         private IContratoBusiness contratoBusiness;
         private IMultaBusiness multaBusiness;
-        private Path seedPath;
-        private String jdbcUrl;
+        private Path seedPath = SEED_PADRAO;
+        private String jdbcUrl = URL_PADRAO;
+        private boolean seedDev;
 
         public Builder usuarioBusiness(IUsuarioBusiness usuarioBusiness) {
             this.usuarioBusiness = usuarioBusiness;
@@ -110,16 +121,26 @@ public class LojaFacade implements ILojaFacade {
             return this;
         }
 
+        public Builder seedDev(boolean seedDev) {
+            this.seedDev = seedDev;
+            return this;
+        }
+
         public LojaFacade build() {
             return new LojaFacade(this);
         }
     }
 
-    private void carregarCategoriasSeedSeVazio(Path seedPath, String jdbcUrl) {
+    /* =========================================================================
+       SEED
+       ========================================================================= */
 
-        if (!categoriaBusiness.listar().isEmpty()) {
-            return;
-        }
+    private static boolean seedDevAtivo() {
+        return Boolean.getBoolean("loja.dev.seed")
+                || "true".equalsIgnoreCase(System.getenv("LOJA_DEV_SEED"));
+    }
+
+    void executarSeed(Path seedPath, String jdbcUrl) {
 
         if (!Files.exists(seedPath)) {
             logger.warn(
@@ -130,10 +151,7 @@ public class LojaFacade implements ILojaFacade {
         }
 
         try {
-            String sql = Files.readString(
-                    seedPath,
-                    StandardCharsets.UTF_8
-            );
+            String sql = Files.readString(seedPath, StandardCharsets.UTF_8);
 
             try (Connection conn = DriverManager.getConnection(jdbcUrl);
                  Statement stmt = conn.createStatement()) {
@@ -148,18 +166,10 @@ public class LojaFacade implements ILojaFacade {
                 }
             }
 
-            logger.info(
-                    "Categorias iniciais carregadas com sucesso de {}",
-                    seedPath
-            );
+            logger.info("Seed carregado com sucesso de {}", seedPath);
 
-        } catch (IOException | java.sql.SQLException e) {
-
-            logger.error(
-                    "Erro ao executar seed de categorias: {}",
-                    e.getMessage(),
-                    e
-            );
+        } catch (IOException | SQLException e) {
+            logger.error("Erro ao executar seed {}: {}", seedPath, e.getMessage(), e);
         }
     }
 
@@ -244,9 +254,9 @@ public class LojaFacade implements ILojaFacade {
                 contratoBusiness.listar().values().stream()
                         .filter(c ->
                                 c.getStatus().equalsIgnoreCase("ENCERRADO")
-                                && c.getDataEfetivaDevolucao() != null
-                                && !c.getDataEfetivaDevolucao().isBefore(inicio)
-                                && !c.getDataEfetivaDevolucao().isAfter(fim)
+                                        && c.getDataEfetivaDevolucao() != null
+                                        && !c.getDataEfetivaDevolucao().isBefore(inicio)
+                                        && !c.getDataEfetivaDevolucao().isAfter(fim)
                         )
                         .map(ContratoAluguel::getValorTotal)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -255,9 +265,9 @@ public class LojaFacade implements ILojaFacade {
                 multaBusiness.listar().values().stream()
                         .filter(m ->
                                 m.getStatus().equalsIgnoreCase("QUITADA")
-                                && m.getContrato().getDataEfetivaDevolucao() != null
-                                && !m.getContrato().getDataEfetivaDevolucao().isBefore(inicio)
-                                && !m.getContrato().getDataEfetivaDevolucao().isAfter(fim)
+                                        && m.getContrato().getDataEfetivaDevolucao() != null
+                                        && !m.getContrato().getDataEfetivaDevolucao().isBefore(inicio)
+                                        && !m.getContrato().getDataEfetivaDevolucao().isAfter(fim)
                         )
                         .map(Multa::getValorTotal)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -656,9 +666,4 @@ public class LojaFacade implements ILojaFacade {
 
         multaBusiness.deletarMulta(id);
     }
-
-    /* =========================================================================
-       8. GERAIS
-       ========================================================================= */
-
 }
