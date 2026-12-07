@@ -11,6 +11,8 @@ import com.loja.repositories.jpa.JPAUtil;
 
 public class FornecedorPersistenciaJPA implements IFornecedorRepository {
 
+    private static final String QUERY_BUSCAR_POR_ID = "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id";
+
     @Override
     public void salvar(Fornecedor fornecedor) {
         JPAUtil.write(em -> {
