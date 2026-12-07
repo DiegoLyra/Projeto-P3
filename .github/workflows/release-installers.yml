@@ -6,207 +6,151 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  APP_NAME: LojaAlugaTudo
+  VENDOR: Loja Aluga Tudo
+  DESCRIPTION: Sistema de gerenciamento de aluguel de equipamentos
+  MAIN_JAR: loja-aluga-tudo.jar
+  MAIN_CLASS: com.loja.Main
 
 jobs:
-  build-windows:
-    name: Windows Installer
-    runs-on: windows-2022
+  installer:
+    name: Instalador (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022,  label: windows }
+          - { os: macos-14,      label: macos }
+          - { os: ubuntu-24.04,  label: linux }
+
+    defaults:
+      run:
+        shell: bash
+
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c
+        uses: actions/setup-java@v4
         with:
           java-version: 21
-          distribution: 'temurin'
+          distribution: temurin
+          cache: maven
+
+      - name: Calcular versão numérica (v1.2.3 -> 1.2.3)
+        run: |
+          VERSION=$(echo "${GITHUB_REF_NAME#v}" | grep -oE '^[0-9]+(\.[0-9]+){0,2}' || true)
+          if [ -z "$VERSION" ]; then
+            echo "Tag '${GITHUB_REF_NAME}' não começa com uma versão numérica (ex: v1.0.0)"; exit 1
+          fi
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build com Maven
         run: mvn -B clean package -DskipTests
+
+      - name: Preparar JAR para jpackage (renomear sem versão)
+        run: |
+          mkdir -p staging
+          JAR_FILE=$(find target -name "${{ env.MAIN_JAR }}" -type f | head -1)
+          if [ -z "$JAR_FILE" ]; then
+            # Fallback: JAR com versão (ex: loja-aluga-tudo-1.0.0.jar)
+            JAR_FILE=$(find target -name "${{ env.MAIN_JAR }}*.jar" -type f | head -1)
+          fi
+          if [ -z "$JAR_FILE" ]; then
+            echo "JAR não encontrado em target/"; exit 1
+          fi
+          cp "$JAR_FILE" staging/${{ env.MAIN_JAR }}
+          echo "JAR copiado: $JAR_FILE -> staging/${{ env.MAIN_JAR }}"
+
+      - name: Calcular módulos necessários
+        run: |
+          MODS=$(jdeps --multi-release 21 --ignore-missing-deps --print-module-deps staging/${{ env.MAIN_JAR }})
+          # Adicionar módulos essenciais comuns
+          MODULES="${MODS},java.base,java.desktop,java.logging,java.management,java.naming,java.sql,java.xml,java.prefs,java.instrument,java.transaction.xa,jdk.unsupported"
+          echo "MODULES=$MODULES" >> "$GITHUB_ENV"
+
+      - name: Instalar dependências do Linux (deb/rpm)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm
+
+      - name: Verificar ícones disponíveis
+        run: |
+          echo "ICON_WIN=$(test -f src/main/resources/icon.ico && echo '--icon src/main/resources/icon.ico' || echo '')" >> "$GITHUB_ENV"
+          echo "ICON_MAC=$(test -f src/main/resources/icon.icns && echo '--icon src/main/resources/icon.icns' || echo '')" >> "$GITHUB_ENV"
+          echo "ICON_LINUX=$(test -f src/main/resources/icon.png && echo '--icon src/main/resources/icon.png' || echo '')" >> "$GITHUB_ENV"
 
       - name: Criar instalador Windows (EXE)
-        shell: bash
+        if: runner.os == 'Windows'
         run: |
-          ICON_FLAG=""
-          [ -f src/main/resources/icon.ico ] && ICON_FLAG="--icon src/main/resources/icon.ico"
-          jpackage --input target \
-            --name "LojaAlugaTudo" \
-            --main-jar $(ls target/loja-aluga-tudo-*.jar | head -1 | xargs basename) \
-            --main-class com.loja.Main \
-            --type exe \
-            --win-console \
-            --win-dir-chooser \
-            --win-menu \
-            --win-shortcut \
-            $ICON_FLAG \
-            --copyright "© 2025 Loja Aluga Tudo" \
-            --vendor "Loja Aluga Tudo" \
-            --description "Sistema de gerenciamento de aluguel de equipamentos" \
-            --app-version $(echo ${GITHUB_REF_NAME#v} | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+') \
-            --dest target/installer
-
-      - name: Upload Windows Installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-installer
-          path: target/installer/*.exe
-          retention-days: 7
-
-  build-macos:
-    name: macOS Installer
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c
-        with:
-          java-version: 21
-          distribution: 'temurin'
-
-      - name: Build com Maven
-        run: mvn -B clean package -DskipTests
+          jpackage --input staging --main-jar ${{ env.MAIN_JAR }} --main-class ${{ env.MAIN_CLASS }} \
+            --name "${{ env.APP_NAME }}" --app-version "${{ env.APP_VERSION }}" \
+            --vendor "${{ env.VENDOR }}" --description "${{ env.DESCRIPTION }}" \
+            --add-modules "${{ env.MODULES }}" \
+            --type exe --win-menu --win-shortcut --win-dir-chooser \
+            ${{ env.ICON_WIN }} --dest installer
 
       - name: Criar instalador macOS (DMG)
+        if: runner.os == 'macOS'
         run: |
-          ICON_FLAG=""
-          [ -f src/main/resources/icon.icns ] && ICON_FLAG="--icon src/main/resources/icon.icns"
-          jpackage --input target \
-            --name "LojaAlugaTudo" \
-            --main-jar $(ls target/loja-aluga-tudo-*.jar | head -1 | xargs basename) \
-            --main-class com.loja.Main \
-            --type dmg \
-            --mac-package-name "LojaAlugaTudo" \
-            $ICON_FLAG \
-            --copyright "© 2025 Loja Aluga Tudo" \
-            --vendor "Loja Aluga Tudo" \
-            --description "Sistema de gerenciamento de aluguel de equipamentos" \
-            --app-version $(echo ${GITHUB_REF_NAME#v} | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+') \
-            --dest target/installer
+          jpackage --input staging --main-jar ${{ env.MAIN_JAR }} --main-class ${{ env.MAIN_CLASS }} \
+            --name "${{ env.APP_NAME }}" --app-version "${{ env.APP_VERSION }}" \
+            --vendor "${{ env.VENDOR }}" --description "${{ env.DESCRIPTION }}" \
+            --add-modules "${{ env.MODULES }}" \
+            --type dmg --mac-package-name "${{ env.APP_NAME }}" \
+            ${{ env.ICON_MAC }} --dest installer
 
-      - name: Upload macOS Installer
+      - name: Criar instaladores Linux (DEB e RPM)
+        if: runner.os == 'Linux'
+        run: |
+          for TYPE in deb rpm; do
+            jpackage --input staging --main-jar ${{ env.MAIN_JAR }} --main-class ${{ env.MAIN_CLASS }} \
+              --name loja-aluga-tudo --app-version "${{ env.APP_VERSION }}" \
+              --vendor "${{ env.VENDOR }}" --description "${{ env.DESCRIPTION }}" \
+              --add-modules "${{ env.MODULES }}" \
+              --type "$TYPE" --linux-package-name loja-aluga-tudo --linux-shortcut \
+              ${{ env.ICON_LINUX }} --dest installer
+          done
+
+      - name: Enviar instaladores
         uses: actions/upload-artifact@v4
         with:
-          name: macos-installer
-          path: target/installer/*.dmg
+          name: installer-${{ matrix.label }}
+          path: installer/*
+          if-no-files-found: error
           retention-days: 7
 
-  build-linux:
-    name: Linux Installer
-    runs-on: ubuntu-24.04
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c
-        with:
-          java-version: 21
-          distribution: 'temurin'
-
-      - name: Instalar dependências para jpackage (deb/rpm)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y fakeroot rpm
-
-      - name: Build com Maven
-        run: mvn -B clean package -DskipTests
-
-      - name: Criar instalador Linux (DEB)
-        run: |
-          ICON_FLAG=""
-          [ -f src/main/resources/icon.png ] && ICON_FLAG="--icon src/main/resources/icon.png"
-          jpackage --input target \
-            --name "loja-aluga-tudo" \
-            --main-jar $(ls target/loja-aluga-tudo-*.jar | head -1 | xargs basename) \
-            --main-class com.loja.Main \
-            --type deb \
-            --linux-package-name loja-aluga-tudo \
-            --linux-shortcut \
-            $ICON_FLAG \
-            --copyright "© 2025 Loja Aluga Tudo" \
-            --vendor "Loja Aluga Tudo" \
-            --description "Sistema de gerenciamento de aluguel de equipamentos" \
-            --app-version $(echo ${GITHUB_REF_NAME#v} | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+') \
-            --dest target/installer
-
-      - name: Criar instalador Linux (RPM)
-        run: |
-          ICON_FLAG=""
-          [ -f src/main/resources/icon.png ] && ICON_FLAG="--icon src/main/resources/icon.png"
-          jpackage --input target \
-            --name "loja-aluga-tudo" \
-            --main-jar $(ls target/loja-aluga-tudo-*.jar | head -1 | xargs basename) \
-            --main-class com.loja.Main \
-            --type rpm \
-            --linux-package-name loja-aluga-tudo \
-            --linux-shortcut \
-            $ICON_FLAG \
-            --copyright "© 2025 Loja Aluga Tudo" \
-            --vendor "Loja Aluga Tudo" \
-            --description "Sistema de gerenciamento de aluguel de equipamentos" \
-            --app-version $(echo ${GITHUB_REF_NAME#v} | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+') \
-            --dest target/installer
-
-      - name: Upload Linux Installers
+      - name: Enviar JAR executável
+        if: runner.os == 'Linux'
         uses: actions/upload-artifact@v4
         with:
-          name: linux-installers
-          path: target/installer/*.{deb,rpm}
+          name: jar
+          path: target/loja-aluga-tudo-*.jar
+          if-no-files-found: error
           retention-days: 7
 
-  create-release:
-    name: Criar Release com Instaladores
-    needs: [build-windows, build-macos, build-linux]
+  release:
+    name: Criar Release
+    needs: installer
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
-      - name: Baixar instalador Windows
+      - name: Baixar todos os artefatos
         uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
-          name: windows-installer
-          path: artifacts/windows
+          path: dist
+          merge-multiple: true
 
-      - name: Baixar instalador macOS
-        uses: actions/download-artifact@v4
-        continue-on-error: true
+      - name: Listar arquivos
+        run: ls -la dist
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
         with:
-          name: macos-installer
-          path: artifacts/macos
-
-      - name: Baixar instaladores Linux
-        uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: linux-installers
-          path: artifacts/linux
-
-      - name: Listar artefatos
-        run: |
-          echo "=== Windows ==="
-          ls -la artifacts/windows/ 2>/dev/null || echo "Nenhum instalador Windows"
-          echo "=== macOS ==="
-          ls -la artifacts/macos/ 2>/dev/null || echo "Nenhum instalador macOS"
-          echo "=== Linux ==="
-          ls -la artifacts/linux/ 2>/dev/null || echo "Nenhum instalador Linux"
-
-      - name: Preparar lista de arquivos para release
-        id: files
-        run: |
-          FILES=""
-          [ -f artifacts/windows/*.exe ] 2>/dev/null && FILES="$FILES artifacts/windows/*.exe"
-          [ -f artifacts/macos/*.dmg ] 2>/dev/null && FILES="$FILES artifacts/macos/*.dmg"
-          [ -f artifacts/linux/*.deb ] 2>/dev/null && FILES="$FILES artifacts/linux/*.deb"
-          [ -f artifacts/linux/*.rpm ] 2>/dev/null && FILES="$FILES artifacts/linux/*.rpm"
-          echo "files=$FILES" >> $GITHUB_OUTPUT
-
-      - name: Criar Release no GitHub
-        uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: Release ${{ github.ref_name }}
-          draft: false
-          prerelease: false
-          files: ${{ steps.files.outputs.files }}
+          files: dist/*
           generate_release_notes: true
