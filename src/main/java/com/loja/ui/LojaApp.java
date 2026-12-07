@@ -36,6 +36,8 @@ import javafx.stage.Stage;
 
 public class LojaApp extends Application {
 
+    private ILojaFacade facade;
+
     public static ILojaFacade montarFacade() {
         IUsuarioRepository usuarioRepo = new UsuarioPersistenciaJPA();
         IItemRepository itemRepo = new ItemPersistenciaJPA();
@@ -72,7 +74,7 @@ public class LojaApp extends Application {
 
     @Override
     public void start(Stage stage) {
-        ILojaFacade facade = montarFacade();
+        facade = montarFacade();
 
         stage.setTitle("Loja que Aluga de um Tudo");
 

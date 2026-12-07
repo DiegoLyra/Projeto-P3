@@ -9,8 +9,6 @@ import com.loja.model.Fornecedor;
 import com.loja.repositories.interfaces.IFornecedorRepository;
 import com.loja.repositories.jpa.JPAUtil;
 
-import jakarta.persistence.EntityManager;
-
 public class FornecedorPersistenciaJPA implements IFornecedorRepository {
 
     private static final String QUERY_BUSCAR_POR_ID = "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id";
@@ -27,7 +25,16 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
 
     @Override
     public Fornecedor buscar(String id) {
-        return JPAUtil.read(em -> buscarPorId(em, id));
+        return JPAUtil.read(em ->
+            em.createQuery(
+                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                Fornecedor.class
+            )
+            .setParameter("id", id.toUpperCase())
+            .getResultStream()
+            .findFirst()
+            .orElse(null)
+        );
     }
 
     @Override
@@ -54,7 +61,14 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     @Override
     public boolean atualizar(Fornecedor fornecedor) {
         return JPAUtil.write(em -> {
-            Fornecedor existente = buscarPorId(em, fornecedor.getId());
+            Fornecedor existente = em.createQuery(
+                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                Fornecedor.class
+            )
+            .setParameter("id", fornecedor.getId().toUpperCase())
+            .getResultStream()
+            .findFirst()
+            .orElse(null);
 
             if (existente == null) {
                 return false;
@@ -72,7 +86,14 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
     @Override
     public boolean deletar(String id) {
         return JPAUtil.write(em -> {
-            Fornecedor fornecedor = buscarPorId(em, id);
+            Fornecedor fornecedor = em.createQuery(
+                "SELECT f FROM Fornecedor f WHERE UPPER(f.id) = :id",
+                Fornecedor.class
+            )
+            .setParameter("id", id.toUpperCase())
+            .getResultStream()
+            .findFirst()
+            .orElse(null);
 
             if (fornecedor == null) {
                 return false;
@@ -81,13 +102,5 @@ public class FornecedorPersistenciaJPA implements IFornecedorRepository {
             em.remove(fornecedor);
             return true;
         });
-    }
-
-    private Fornecedor buscarPorId(EntityManager em, String id) {
-        return em.createQuery(QUERY_BUSCAR_POR_ID, Fornecedor.class)
-                .setParameter("id", id.toUpperCase())
-                .getResultStream()
-                .findFirst()
-                .orElse(null);
     }
 }
