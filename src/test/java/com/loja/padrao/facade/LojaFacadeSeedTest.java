@@ -50,15 +50,16 @@ class LojaFacadeSeedTest {
     }
 
     private void criarFacade(Path seed) {
-        new LojaFacade(
-                mock(IUsuarioBusiness.class),
-                mock(IItemBusiness.class),
-                categoriaBusiness,
-                mock(IFornecedorBusiness.class),
-                mock(IContratoBusiness.class),
-                mock(IMultaBusiness.class),
-                seed,
-                url);
+        LojaFacade.builder()
+                .usuarioBusiness(mock(IUsuarioBusiness.class))
+                .itemBusiness(mock(IItemBusiness.class))
+                .categoriaBusiness(categoriaBusiness)
+                .fornecedorBusiness(mock(IFornecedorBusiness.class))
+                .contratoBusiness(mock(IContratoBusiness.class))
+                .multaBusiness(mock(IMultaBusiness.class))
+                .seedPath(seed)
+                .jdbcUrl(url)
+                .build();
     }
 
     private int contarCategorias() throws SQLException {

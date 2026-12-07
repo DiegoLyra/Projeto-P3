@@ -77,16 +77,16 @@ class LojaFacadeTest {
         when(contratoBusiness.listar()).thenReturn(Collections.emptyMap());
         when(multaBusiness.listar()).thenReturn(Collections.emptyMap());
 
-        facade = new LojaFacade(
-                usuarioBusiness,
-                itemBusiness,
-                categoriaBusiness,
-                fornecedorBusiness,
-                contratoBusiness,
-                multaBusiness,
-                SEED_PATH,
-                JDBC_URL
-        );
+        facade = LojaFacade.builder()
+                .usuarioBusiness(usuarioBusiness)
+                .itemBusiness(itemBusiness)
+                .categoriaBusiness(categoriaBusiness)
+                .fornecedorBusiness(fornecedorBusiness)
+                .contratoBusiness(contratoBusiness)
+                .multaBusiness(multaBusiness)
+                .seedPath(SEED_PATH)
+                .jdbcUrl(JDBC_URL)
+                .build();
 
         clearInvocations(
                 usuarioBusiness,
