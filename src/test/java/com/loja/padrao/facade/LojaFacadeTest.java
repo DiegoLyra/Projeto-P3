@@ -3,6 +3,7 @@ package com.loja.padrao.facade;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Map;
 
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.loja.model.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,10 +39,9 @@ import com.loja.business.interfaces.IItemBusiness;
 import com.loja.business.interfaces.IMultaBusiness;
 import com.loja.business.interfaces.IUsuarioBusiness;
 import com.loja.exceptions.ItemException;
-import com.loja.model.Cliente;
-import com.loja.model.ContratoAluguel;
-import com.loja.model.Item;
-import com.loja.model.Usuario;
+
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -66,8 +67,12 @@ class LojaFacadeTest {
 
     private LojaFacade facade;
 
+    private static final Path SEED_PATH = Paths.get("dados", "categorias-seed.sql");
+    private static final String JDBC_URL = "jdbc:sqlite:loja_aluga_tudo.db?foreign_keys=true";
+
     @BeforeEach
     void setUp() {
+        when(categoriaBusiness.listar()).thenReturn(Map.of("X", new Categoria("X", "x")));
         when(itemBusiness.listar()).thenReturn(Collections.emptyMap());
         when(contratoBusiness.listar()).thenReturn(Collections.emptyMap());
         when(multaBusiness.listar()).thenReturn(Collections.emptyMap());
@@ -78,7 +83,9 @@ class LojaFacadeTest {
                 categoriaBusiness,
                 fornecedorBusiness,
                 contratoBusiness,
-                multaBusiness
+                multaBusiness,
+                SEED_PATH,
+                JDBC_URL
         );
 
         clearInvocations(
@@ -510,5 +517,277 @@ class LojaFacadeTest {
         facade.listarContratosAtivos();
 
         verify(contratoBusiness).listarAtivos();
+    }
+
+    private static final ZoneId FUSO = ZoneId.of("America/Recife");
+
+    private final Cliente clienteBase = new Cliente("C1", "João", "joao@email.com", "Senha@123");
+    private final Item itemBase = new Item("I1", "Furadeira", new BigDecimal("10.00"),
+            new BigDecimal("100.00"), "ALUGADO", null, null);
+
+    private ContratoAluguel contrato(String id, String status, LocalDate prev,
+                                     LocalDate efetiva, String valor) {
+        return new ContratoAluguel.Builder()
+                .id(id)
+                .cliente(clienteBase)
+                .item(itemBase)
+                .dataRetirada(LocalDate.of(2025, 1, 1))
+                .dataPrevDevolucao(prev)
+                .dataEfetivaDevolucao(efetiva)
+                .valorTotal(new BigDecimal(valor))
+                .status(status)
+                .build();
+    }
+
+    private Multa multa(String id, ContratoAluguel contrato, String status) {
+        return new Multa(id, contrato, "Atraso", new BigDecimal("20.00"),
+                new BigDecimal("5.00"), 2, status); // total = 30.00
+    }
+
+    @Test
+    @DisplayName("cadastrarFuncionario: deve delegar quando válido")
+    void cadastrarFuncionario_deveDelegar() {
+        Funcionario f = new Funcionario("F1", "Ana", "ana@email.com", "Senha@123", "Caixa");
+
+        facade.cadastrarFuncionario(f);
+
+        verify(usuarioBusiness).cadastrar(f);
+    }
+
+    @Test
+    @DisplayName("cadastrarAdm: deve delegar quando válido")
+    void cadastrarAdm_deveDelegar() {
+        Administrador a = new Administrador("A1", "Eve", "eve@email.com", "Senha@123");
+
+        facade.cadastrarAdm(a);
+
+        verify(usuarioBusiness).cadastrar(a);
+    }
+
+    @Test
+    @DisplayName("listarUsuario: deve devolver o mapa do business")
+    void listarUsuario_deveDelegar() {
+        Map<String, Usuario> mapa = Map.of("C1", clienteBase);
+        when(usuarioBusiness.listar()).thenReturn(mapa);
+
+        assertSame(mapa, facade.listarUsuario());
+    }
+
+    @Test
+    @DisplayName("listarUsuarioPorPerfil: deve delegar quando perfil é válido")
+    void listarUsuarioPorPerfil_deveDelegar() {
+        Map<String, Usuario> mapa = Map.of("C1", clienteBase);
+        when(usuarioBusiness.listarPorPerfil("CLIENTE")).thenReturn(mapa);
+
+        assertSame(mapa, facade.listarUsuarioPorPerfil("CLIENTE"));
+    }
+
+    @Test
+    @DisplayName("registrarAluguel: deve delegar com todos os parâmetros")
+    void registrarAluguel_deveDelegar() {
+        LocalDate retirada = LocalDate.of(2025, 1, 1);
+        LocalDate devolucao = LocalDate.of(2025, 1, 5);
+        ContratoAluguel esperado = contrato("CT1", "ATIVO", devolucao, null, "40.00");
+        when(contratoBusiness.registrarAluguel("C1", "I1", retirada, devolucao)).thenReturn(esperado);
+
+        assertSame(esperado, facade.registrarAluguel("C1", "I1", retirada, devolucao));
+    }
+
+    @Test
+    @DisplayName("calcularValorAluguel: deve delegar para contratoBusiness")
+    void calcularValorAluguel_deveDelegar() {
+        LocalDate retirada = LocalDate.of(2025, 1, 1);
+        LocalDate devolucao = LocalDate.of(2025, 1, 4);
+        when(contratoBusiness.calcularValor("I1", retirada, devolucao)).thenReturn(new BigDecimal("30.00"));
+
+        assertEquals(new BigDecimal("30.00"), facade.calcularValorAluguel("I1", retirada, devolucao));
+    }
+
+    @Test
+    @DisplayName("buscarContrato: deve delegar quando id é válido")
+    void buscarContrato_deveDelegar() {
+        ContratoAluguel esperado = contrato("CT1", "ATIVO", LocalDate.of(2025, 1, 5), null, "40.00");
+        when(contratoBusiness.buscar("CT1")).thenReturn(esperado);
+
+        assertSame(esperado, facade.buscarContrato("CT1"));
+    }
+
+    @Test
+    @DisplayName("consultarHistoricoCliente: deve delegar quando id é válido")
+    void consultarHistoricoCliente_deveDelegar() {
+        Map<String, ContratoAluguel> mapa = Map.of(
+                "CT1", contrato("CT1", "ATIVO", LocalDate.of(2025, 1, 5), null, "40.00"));
+        when(contratoBusiness.listarPorCliente("C1")).thenReturn(mapa);
+
+        assertSame(mapa, facade.consultarHistoricoCliente("C1"));
+    }
+
+    @Test
+    @DisplayName("item: cadastrar, buscar, listar e deletar delegam para itemBusiness")
+    void item_deveDelegarOperacoesBasicas() {
+        Map<String, Item> mapa = Map.of("I1", itemBase);
+        when(itemBusiness.buscar("I1")).thenReturn(itemBase);
+        when(itemBusiness.listar()).thenReturn(mapa);
+
+        facade.cadastrarItem(itemBase);
+        facade.deletarItem("I1");
+
+        assertSame(itemBase, facade.buscarItem("I1"));
+        assertSame(mapa, facade.listarItem());
+        verify(itemBusiness).cadastrar(itemBase);
+        verify(itemBusiness).deletar("I1");
+    }
+
+    @Test
+    @DisplayName("item: listagens filtradas delegam para itemBusiness")
+    void item_deveDelegarListagensFiltradas() {
+        Categoria categoria = new Categoria("CAT1", "Ferramentas");
+        Fornecedor fornecedor = new Fornecedor("F1", "Forn", "123", "999");
+        Map<String, Item> porCategoria = Map.of("I1", itemBase);
+        Map<String, Item> porStatus = Map.of("I2", itemBase);
+        Map<String, Item> porFornecedor = Map.of("I3", itemBase);
+        when(itemBusiness.listarPorCategoria(categoria)).thenReturn(porCategoria);
+        when(itemBusiness.listarPorStatus("ALUGADO")).thenReturn(porStatus);
+        when(itemBusiness.listarPorFornecedor(fornecedor)).thenReturn(porFornecedor);
+
+        assertSame(porCategoria, facade.listarItemPorCategoria(categoria));
+        assertSame(porStatus, facade.listarItemPorStatus("ALUGADO"));
+        assertSame(porFornecedor, facade.listarItemPorFornecedor(fornecedor));
+    }
+
+    @Test
+    @DisplayName("categoria: todas as operações delegam para categoriaBusiness")
+    void categoria_deveDelegarOperacoes() {
+        Categoria c = new Categoria("CAT1", "Ferramentas");
+        Map<String, Categoria> mapa = Map.of("CAT1", c);
+        when(categoriaBusiness.buscar("CAT1")).thenReturn(c);
+        when(categoriaBusiness.listar()).thenReturn(mapa);
+
+        facade.cadastrarCategoria(c);
+        facade.atualizarCategoria(c);
+        facade.deletarCategoria("CAT1");
+
+        assertSame(c, facade.buscarCategoria("CAT1"));
+        assertSame(mapa, facade.listarCategoria());
+        verify(categoriaBusiness).cadastrar(c);
+        verify(categoriaBusiness).atualizar(c);
+        verify(categoriaBusiness).deletar("CAT1");
+    }
+
+    @Test
+    @DisplayName("fornecedor: todas as operações delegam para fornecedorBusiness")
+    void fornecedor_deveDelegarOperacoes() {
+        Fornecedor f = new Fornecedor("F1", "Forn", "123", "999");
+        Map<String, Fornecedor> mapa = Map.of("F1", f);
+        when(fornecedorBusiness.buscar("F1")).thenReturn(f);
+        when(fornecedorBusiness.listar()).thenReturn(mapa);
+
+        facade.cadastrarFornecedor(f);
+        facade.atualizarFornecedor(f);
+        facade.deletarFornecedor("F1");
+
+        assertSame(f, facade.buscarFornecedor("F1"));
+        assertSame(mapa, facade.listarFornecedor());
+        verify(fornecedorBusiness).cadastrar(f);
+        verify(fornecedorBusiness).atualizar(f);
+        verify(fornecedorBusiness).deletar("F1");
+    }
+
+    @Test
+    @DisplayName("aplicarMulta: deve delegar quando contrato é válido")
+    void aplicarMulta_deveDelegar() {
+        ContratoAluguel c = contrato("CT1", "ENCERRADO", LocalDate.of(2025, 1, 5),
+                LocalDate.of(2025, 1, 7), "40.00");
+
+        facade.aplicarMulta(c);
+
+        verify(multaBusiness).aplicar(c);
+    }
+
+    @Test
+    @DisplayName("quitarMulta: deve delegar quando id é válido")
+    void quitarMulta_deveDelegar() {
+        facade.quitarMulta("1");
+
+        verify(multaBusiness).quitar("1");
+    }
+
+    @Test
+    @DisplayName("listarMulta e listarMultaPorCliente: devolvem o mapa do business")
+    void listarMulta_deveDelegar() {
+        Map<String, Multa> todas = Map.of("1", multa("1",
+                contrato("CT1", "ENCERRADO", LocalDate.of(2025, 1, 5), LocalDate.of(2025, 1, 7), "40.00"),
+                "PENDENTE"));
+        when(multaBusiness.listar()).thenReturn(todas);
+        when(multaBusiness.listarPorCliente("C1")).thenReturn(todas);
+
+        assertSame(todas, facade.listarMulta());
+        assertSame(todas, facade.listarMultaPorCliente("C1"));
+    }
+
+    @Test
+    @DisplayName("deletarMulta: deve delegar quando id é válido")
+    void deletarMulta_deveDelegar() {
+        facade.deletarMulta("1");
+
+        verify(multaBusiness).deletarMulta("1");
+    }
+
+    @Test
+    @DisplayName("gerarRelatorioItensAlugados: marca só o contrato em atraso e totaliza")
+    void gerarRelatorioItensAlugados_deveMarcarAtraso() {
+        LocalDate hoje = LocalDate.now(FUSO);
+        ContratoAluguel atrasado = contrato("CT-ATRASADO", "ATIVO", hoje.minusDays(2), null, "40.00");
+        ContratoAluguel emDia = contrato("CT-EM-DIA", "ATIVO", hoje.plusDays(3), null, "60.00");
+        when(contratoBusiness.listarAtivos()).thenReturn(Map.of(
+                atrasado.getId(), atrasado,
+                emDia.getId(), emDia));
+
+        String relatorio = facade.gerarRelatorioItensAlugados();
+
+        assertTrue(relatorio.contains("CT-ATRASADO"));
+        assertTrue(relatorio.contains("CT-EM-DIA"));
+        assertEquals(1, relatorio.split("\\*\\*\\* EM ATRASO \\*\\*\\*", -1).length - 1);
+        assertTrue(relatorio.contains("Total alugados: 2 | Em atraso: 1"));
+    }
+
+    @Test
+    @DisplayName("gerarRelatorioFaturamento: soma só encerrados e multas quitadas dentro do período")
+    void gerarRelatorioFaturamento_deveSomarApenasPeriodo() {
+        LocalDate inicio = LocalDate.of(2025, 1, 1);
+        LocalDate fim = LocalDate.of(2025, 1, 31);
+        LocalDate prev = LocalDate.of(2025, 1, 5);
+
+        ContratoAluguel dentro = contrato("C-IN", "ENCERRADO", prev, LocalDate.of(2025, 1, 10), "100.00");
+        ContratoAluguel limiteInicio = contrato("C-INI", "ENCERRADO", prev, inicio, "20.00");
+        ContratoAluguel limiteFim = contrato("C-FIM", "ENCERRADO", prev, fim, "30.00");
+        ContratoAluguel fora = contrato("C-OUT", "ENCERRADO", prev, LocalDate.of(2025, 2, 10), "50.00");
+        ContratoAluguel ativo = contrato("C-ATIVO", "ATIVO", prev, null, "70.00");
+        ContratoAluguel encerradoSemData = contrato("C-SEM", "ENCERRADO", prev, null, "80.00");
+
+        when(contratoBusiness.listar()).thenReturn(Map.of(
+                "C-IN", dentro, "C-INI", limiteInicio, "C-FIM", limiteFim,
+                "C-OUT", fora, "C-ATIVO", ativo, "C-SEM", encerradoSemData));
+
+        when(multaBusiness.listar()).thenReturn(Map.of(
+                "1", multa("1", dentro, "QUITADA"),           // conta: 30.00
+                "2", multa("2", dentro, "PENDENTE"),          // não conta: não quitada
+                "3", multa("3", fora, "QUITADA"),             // não conta: fora do período
+                "4", multa("4", ativo, "QUITADA")));          // não conta: sem devolução efetiva
+
+        String relatorio = facade.gerarRelatorioFaturamento(inicio, fim);
+
+        assertTrue(relatorio.contains(String.format("Receita com aluguéis : R$ %.2f", new BigDecimal("150.00"))));
+        assertTrue(relatorio.contains(String.format("Receita com multas   : R$ %.2f", new BigDecimal("30.00"))));
+        assertTrue(relatorio.contains(String.format("TOTAL                : R$ %.2f", new BigDecimal("180.00"))));
+    }
+
+    @Test
+    @DisplayName("gerarRelatorioFaturamento: sem dados no período, tudo zerado")
+    void gerarRelatorioFaturamento_deveZerarSemDados() {
+        String relatorio = facade.gerarRelatorioFaturamento(
+                LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 1));
+
+        assertTrue(relatorio.contains(String.format("TOTAL                : R$ %.2f", BigDecimal.ZERO)));
     }
 }
