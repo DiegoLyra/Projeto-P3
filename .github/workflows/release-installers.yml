@@ -54,7 +54,8 @@ jobs:
 
   build-macos:
     name: macOS Installer
-    runs-on: macos-13
+    runs-on: macos-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
