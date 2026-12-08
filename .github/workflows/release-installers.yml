@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - { os: windows-2022,  label: windows }
-          - { os: macos-14,      label: macos }
+          - { os: macos-latest,  label: macos }
           - { os: ubuntu-24.04,  label: linux }
 
     defaults:
@@ -129,7 +129,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jar
-          path: target/loja-aluga-tudo-*.jar
+          path: target/loja-aluga-tudo.jar
           if-no-files-found: error
           retention-days: 7
 
